@@ -13,16 +13,11 @@ import { presentations } from '@/globals/presentations';
 
 
 // globale reactive variable
-const livePresentationState = ref({
+export const livePresentationState = ref({
   active: false,
   presentation: -1,
   current_scene: -1
 })
-
-// This function returns always the SAME instance
-export function useLivePresentationState() {
-  return livePresentationState
-}
 
 export const currentScene = ref<Scene | null>();
 export const currentPresentation = ref<Presentation | null>(null);

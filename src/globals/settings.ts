@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 import { getSettings, type Settings } from '@/services/settings_service';
+import { updatePrimaryPalette } from '@primeuix/themes';
+import palettes from '@/assets/palettes.json'
 
 export const settings = ref<Settings>({
   cs_url: 'http://127.0.0.1:8002',
@@ -32,4 +34,19 @@ export async function fetchSettings() {
   } catch (error) {
     console.error("Error fetching settings:", error);
   }
+}
+
+function setIfChanged(target, source) {
+  for (const key in source) {
+    const newVal = source[key]
+    if (target[key] !== newVal) {
+      target[key] = newVal
+    }
+  }
+}
+
+export function settingsFromJSON(data) {
+  setIfChanged(settings.value, data.settings)
+  const palette = palettes[settings.value.palette as keyof typeof palettes];
+  if (palette) updatePrimaryPalette(palette);
 }

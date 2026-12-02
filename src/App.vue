@@ -51,11 +51,13 @@ watch(() => settings.value?.language, (newLanguage) => {
   }
 }, { immediate: true })
 
+/*
 watch(() => settings.value?.palette, (newPalette) => {
   if (newPalette) { // Only set if a valid value is present    
     updatePrimaryPalette(palettes[newPalette]);
   }
 }, { immediate: true })
+*/
 
 watch(
   () => settings.value.theme,

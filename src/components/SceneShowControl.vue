@@ -10,7 +10,7 @@ import { useNow, useDateFormat } from '@vueuse/core'
 import { useI18n } from 'vue-i18n';
 // globals and services
 import type { Scene } from "@/services/scene_service";
-import { currentScene, useLivePresentationState, useScenesMap, updateMonitors, stopPresentation } from '@/globals/live_presentation';
+import { currentScene, livePresentationState, useScenesMap, updateMonitors, stopPresentation } from '@/globals/live_presentation';
 import { currentPresentation, useActiveSceneIdFromPresentation } from '@/globals/live_presentation';
 import { settings } from '@/globals/settings'
 import { sendModeratorMessage } from '@/services/moderator_service'
@@ -30,7 +30,6 @@ const previewItem = ref<Scene | null>(null)
 const posLeft = ref(0)
 const posTop = ref(0)
 
-const livePresentationState = useLivePresentationState()
 const scenesMap = useScenesMap()
 //const activeSceneIdFromPresentation = useActiveSceneIdFromPresentation()
 

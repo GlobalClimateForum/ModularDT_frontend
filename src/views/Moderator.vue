@@ -12,15 +12,16 @@ import { useI18n } from 'vue-i18n';
 import type { Slide } from "@/services/slide_service"
 import type { Scene } from "@/services/scene_service"
 import { presentations } from '@/globals/presentations';
-import { settings } from '@/globals/settings'
+import { settings, settingsFromJSON } from '@/globals/settings'
 import { updateLiveParticipantsSlideshow, liveParticipantsSlideshow } from '@/globals/live_participant_slideshows';
 import { startSlideshow } from "@/services/slideshow_service";
 import { updateParticipantParameters } from '@/globals/participant_parameters';
-import { liveSlidesActive, useWhatYouSeeOnMonitors, useLivePresentationState, updateLiveSlideById, currentPresentation } from '@/globals/live_presentation';
+import { liveSlidesActive, useWhatYouSeeOnMonitors, livePresentationState, updateLiveSlideById, currentPresentation } from '@/globals/live_presentation';
 import { gotoScene, startPresentation, stopPresentation, removeLiveSlideById } from '@/globals/live_presentation';
 import { putLiveSlide, removeLiveSlide, removeAllLiveSlides } from '@/globals/live_presentation';
 import { useWebsocketService } from '@/services/websocket_service'
-import { sendMonitorMessage } from "@/services/monitor_service"
+import { sendMonitorMessage, sendMonitorsMessage } from "@/services/monitor_service"
+import { sendParticipantsMessage } from "@/services/participant_service";
 import { sendModeratorMessage } from '@/services/moderator_service'
 import { sendHomeMessage } from '@/services/home_service'
 import { slideshows } from '@/globals/slideshows';
@@ -28,6 +29,8 @@ import { useParameterStore } from '@/services/parameterstore_service';
 import { API_BASE_URL } from '@/config'
 import { scenes, updateSceneByID, selectedSceneInSceneManager, selectedSceneInSceneShowEditor, removeSlideFromScenesById, getSceneById } from '@/globals/scenes'
 import { slides, updateSlideByID, selectedSlideInSlideManager, selectedSlideInLiveSlides, selectedSlideInSceneEditor, selectedSlideInParticipantSlideshow } from '@/globals/slides'
+import { participants, seatedParticipants, updateParticipantsByID } from '@/globals/participants'
+import { updateStateForModerator, updateStateForHome } from '@/globals/global_state';
 import '@/assets/main.css'
 // components
 import SlideManager from '@/components/SlideManager.vue';
@@ -48,10 +51,10 @@ import SlideLink from '@/components/SlideLink.vue'
 import LivePolling from '@/components/LivePolling.vue';
 
 
+
 const { t } = useI18n();
 const wsService = useWebsocketService()
 
-const livePresentationState = useLivePresentationState()
 const whatYouSeeOnMonitors = useWhatYouSeeOnMonitors()
 
 const channelId = `moderator/`
@@ -63,6 +66,8 @@ const paramStore = useParameterStore()
 const currentDashboard = ref<'slides' | 'slidecreate' | 'liveslides' | 'scenes' | 'scenecreate' | 'sceneshow' | 'live' | 'scenecreate' | 'globalsettings' | 'participants' | 'participants_slides' | 'live_participants' | 'parameterchanges' | 'live_parameters' | 'live_polling'>('slides');
 const currentSlide = ref<Slide | null>(null);
 const currentScene = ref<Scene | null>(null);
+
+const moderator_client_id = Math.random().toString(36).substring(2, 16)
 
 const dashboardViews = {
   slides: SlideManager,
@@ -90,8 +95,6 @@ const viewProps = computed(() => {
     default: return {};
   }
 });
-
-const moderator_client_id = Math.random().toString(36).substring(2, 16)
 
 const items = computed(() => [
   {
@@ -214,6 +217,10 @@ onBeforeMount(() => {
     'command': 'request_from_moderator',
     'moderator_client_id': moderator_client_id
   })
+  sendHomeMessage({
+    'event_type': 'request',
+    'command': 'request_from_moderator'
+  })
   updateDataForMonitors();
 })
 
@@ -268,16 +275,14 @@ const handleMessage = async (data) => {
       if (data.command === 'update_liveslides') {
         putLiveSlide(data.monitorid, data.slide)
       }
-      if (data.command === 'update_monitor_settings') {
-        settings.value.number_of_screens = data.settings.number_of_screens
-        settings.value.background_monitor_slide = data.settings.background_monitor_slide
-        settings.value.background_monitor_slide_on_welcome_screens = data.settings.background_monitor_slide_on_welcome_screens
-        settings.value.show_screen_id = data.settings.show_screen_id
+      if (data.command === 'update_settings') {
+        settingsFromJSON(data)
+        updateDataForMonitors()
+        updateDataForParticipants()
+        updateStateForHome()
       }
-      if (data.command === 'update_participant_settings') {
-        settings.value.palette = data.settings.palette
-        settings.value.background_participant_slide = data.settings.background_participant_slide
-        settings.value.background_participant_slide_on_welcome_screens = data.settings.background_participant_slide_on_welcome_screens
+      if (data.command === 'update_participant') {
+        updateParticipantsByID(data.participantid)
       }
     }
 
@@ -308,6 +313,9 @@ const handleMessage = async (data) => {
         removeSlideFromScenesById(data.slideid)
         removeLiveSlideById(data.slideid)
       }
+      if (data.command === 'delete_participant') {
+        participants.value = participants.value.filter(p => p.id !== data.participantid);
+      }
     }
 
     if (data.event_type === 'remove' || data.message) {
@@ -325,7 +333,9 @@ const handleMessage = async (data) => {
         updateSceneByID(data.sceneid)
       } else if (data.command === 'add_slide') {
         updateSlideByID(data.slideid)
-      }
+      } else if (data.command === 'add_participant') {
+        updateParticipantsByID(data.participantid)
+      }     
     }
 
     if (data.event_type === 'request' || data.message) {
@@ -337,12 +347,12 @@ const handleMessage = async (data) => {
       }
       if (data.command === 'request_from_moderator') {
         if (data.moderator_client_id != moderator_client_id) {
-          console.log("send modertor status from ", moderator_client_id, " to ", data.moderator_client_id)
-          updateDataForModerator()
+          //console.log("send modertor status from ", moderator_client_id, " to ", data.moderator_client_id)
+          updateStateForModerator()
         }
       }
       if (data.command === 'request_from_home') {
-        updateDataForHome()
+        updateStateForHome()
       }
     }
 
@@ -382,13 +392,6 @@ provide('parameterStoreAsJSON', parameterStoreAsJSON);
 function updateDataForMonitor(monitorid: string) {
   sendMonitorMessage(Number(monitorid), {
     'event_type': 'data_update',
-    'settings': {
-      'number_of_screens': settings.value.number_of_screens,
-      'show_screen_id': settings.value.show_screen_id,
-      'palette': settings.value.palette,
-      'background_monitor_slide': settings.value.background_monitor_slide,
-      'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens
-    },
     'presentation': {
       'livePresentationActive': livePresentationState.value.active,
       'liveSlidesActive': liveSlidesActive.value,
@@ -397,9 +400,24 @@ function updateDataForMonitor(monitorid: string) {
   })
 }
 
-function updateDataForParticipant(participantseat: string) {
-  console.log(liveParticipantsSlideshow.value)
+function updateDataForMonitors() {
+  sendMonitorsMessage({
+    'event_type': 'settings_update',
+    'settings': {
+      'number_of_screens': settings.value.number_of_screens,
+      'show_screen_id': settings.value.show_screen_id,
+      'palette': settings.value.palette,
+      'background_monitor_slide': settings.value.background_monitor_slide,
+      'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens
+    }
+  })
+  for (let i = 1; i <= settings.value.number_of_screens; ++i) {
+    updateDataForMonitor(i.toString())
+  }
+}
 
+function updateDataForParticipant(participantseat: string) {
+  //console.log(liveParticipantsSlideshow.value)
   const filteredResult = liveParticipantsSlideshow.value.find((p) => p.participant_seat === Number(participantseat));
   if (filteredResult) {
     const slideshow = slideshows.value.find((s) => s.id === filteredResult.slideshow_id);
@@ -409,74 +427,26 @@ function updateDataForParticipant(participantseat: string) {
   }
 }
 
-function updateDataForMonitors() {
-  for (let i = 1; i <= settings.value.number_of_screens; ++i) {
-    updateDataForMonitor(i.toString())
+function updateDataForParticipants() {
+  sendParticipantsMessage({
+    'event_type': 'settings_update',
+    'settings': {
+      'palette': settings.value.palette,
+      'avatar_style': settings.value.avatar_style,
+      'background_participant_slide': settings.value.background_participant_slide,
+      'background_participant_slide_on_welcome_screens': settings.value.background_participant_slide_on_welcome_screens,
+    }
+  })
+  for (let participant of seatedParticipants.value) {
+    if (participant.seat !== null) {
+      updateDataForParticipant(participant.seat.toString())
+    }
   }
 }
 
-function updateDataForModerator() {
-  sendModeratorMessage({
-    'event_type': 'update',
-    'command': 'update_moderator_state',
-    'settings': {
-      'number_of_screens': settings.value.number_of_screens,
-      'show_screen_id': settings.value.show_screen_id,
-      'palette': settings.value.palette,
-      'background_monitor_slide': settings.value.background_monitor_slide,
-      'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens,
-      'background_participant_slide': settings.value.background_participant_slide,
-      'background_participant_slide_on_welcome_screens': settings.value.background_participant_slide_on_welcome_screens,
-      'cs_url': settings.value.cs_url,
-      'language': settings.value.language,
-      'theme': settings.value.theme,
-      'carto_api_key': settings.value.carto_api_key,
-      'event_id': settings.value.event_id,
-      'dev_mode': settings.value.dev_mode,
-      'avatar_style': settings.value.avatar_style,
-      'pin_set': settings.value.pin_set,
-      'pin_length': settings.value.pin_length
-    },
-    'presentation': {
-      'livePresentationActive': livePresentationState.value.active,
-      'liveSlidesActive': liveSlidesActive.value,
-      'livePresentation': livePresentationState.value.presentation,  
-      'current_scene': livePresentationState.value.current_scene  
-    } // and so on
-  })
-}
-
-
-function updateDataForHome() {
-
-  sendHomeMessage({
-    'event_type': 'update',
-    'command': 'update_home',
-    'settings': {
-      'number_of_screens': settings.value.number_of_screens,
-      'palette': settings.value.palette
-    }
-  })
-}
 
 function updateState(data) {
-  settings.value.number_of_screens = data.settings.number_of_screens
-  settings.value.show_screen_id = data.settings.show_screen_id
-  settings.value.palette = data.settings.palette
-  settings.value.background_monitor_slide = data.settings.background_monitor_slide
-  settings.value.background_monitor_slide_on_welcome_screens = data.settings.background_monitor_slide_on_welcome_screens
-  settings.value.background_participant_slide = data.settings.background_participant_slide
-  settings.value.background_participant_slide_on_welcome_screens = data.settings.background_participant_slide_on_welcome_screens
-  settings.value.cs_url = data.settings.cs_url
-  settings.value.language = data.settings.language
-  settings.value.theme = data.settings.theme
-  settings.value.carto_api_key = data.settings.carto_api_key
-  settings.value.event_id = data.settings.event_id
-  settings.value.dev_mode = data.settings.dev_mode
-  settings.value.avatar_style = data.settings.avatar_style
-  settings.value.pin_set = data.settings.pin_set
-  settings.value.pin_length = data.settings.pin_length 
-  // livePresentationState.value.current_scene = data.presentation.current_scene
+  settingsFromJSON(data)
   livePresentationState.value.active = data.presentation.livePresentationActive
   livePresentationState.value.presentation = data.presentation.livePresentation
   if (livePresentationState.value.active) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vue-stuff
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, type Ref } from 'vue';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import InputText from 'primevue/inputtext';
@@ -11,31 +11,34 @@ import { useToast } from 'primevue/usetoast';
 import Splitter from 'primevue/splitter';
 import SplitterPanel from 'primevue/splitterpanel';
 import { FilterMatchMode, FilterOperator } from '@primevue/core/api';
-
+import { useItemSave } from '@/generics/saveItem'
 // globals and services
 import "@/assets/main.css";
 import { settings } from '@/globals/settings';
 import { type Participant, updateParticipant, createParticipant, deleteParticipant } from "@/services/participant_service";
 import { type StyleName, makeStyle, avatarUri as buildAvatarUri } from '@/services/avatar_service';
-import { participants, fetchParticipants } from '@/globals/participants';
+import { participants, fetchParticipants, updateParticipantsByParticipant, updateParticipantsByID } from '@/globals/participants';
+import { sendModeratorMessage } from '@/services/moderator_service';
+import { sendHomeMessage } from '@/services/home_service';
+
+const { onSaveItem } = useItemSave();
 
 const toast = useToast();
 
 type DraftParticipant = Participant & { isNew?: boolean };
 
-
-/* ??
-const props = defineProps<{
-  participants: Participant[];
-}>();
-*/
 const filters = ref({
   global: { value: null, matchMode: FilterMatchMode.CONTAINS },
 });
 
 /* ---------- rows ---------- */
-const rows = ref<DraftParticipant[]>([...participants.value]);
-watch(() => participants.value, v => { rows.value = [...v]; }, { deep: false });
+const rows: Ref<Participant[]> = ref([...participants.value]);
+/*watch(() => participants.value, v => {
+  console.log("change in participants detected!")
+  rows.value = [...v];
+}, { deep: false });*/
+
+watch(participants, v => { rows.value = [...v] }, { deep: true })
 
 const editingRows = ref<DraftParticipant[]>([]);
 
@@ -62,85 +65,109 @@ function seatOptions(current: number | null) {
 /* ---------- persistence ---------- */
 
 // Persist a participant row to the backend, either creating or updating as necessary.
-function persist(row: DraftParticipant) {
-  const { isNew, ...data } = row;
-  if (isNew) {
-    return createParticipant(data as Participant).then(p => {
-      Object.assign(row, p);
-      delete row.isNew;
-    });
+async function persist(participant: Participant) {
+  if (!participant.id) {
+    const saved = await onSaveItem("participant", createParticipant, participant)
+    if (saved) {
+      sendModeratorMessage({
+        event_type: "add",
+        command: "add_participant",
+        participantid: saved
+      })
+      sendHomeMessage({
+        event_type: "add",
+        command: "add_participant",
+        participantid: saved
+      })
+    }
   } else {
-    return updateParticipant(data as Participant);
+    sendModeratorMessage({
+      event_type: "update",
+      command: "update_participant",
+      participantid: participant.id
+    })
+    sendHomeMessage({
+      event_type: "update",
+      command: "update_participant",
+      participantid: participant.id
+    })
+    updateParticipant(participant as Participant);
   }
 }
 
-function onRowEditSave(event: { newData: DraftParticipant; index: number }) {
-  rows.value[event.index] = event.newData;
+
+function onRowEditSave(event: { data: DraftParticipant; newData: DraftParticipant; index: number }) {
+  // not necessary?
+  // rows.value[event.index] = event.newData;
   persist(event.newData);
 }
 
-function onRowEditCancel(event: { data: DraftParticipant; index: number }) {
-  if (event.data.isNew) rows.value.splice(event.index, 1);
+function onRowEditCancel(event: { data: Participant; index: number }) {
+  if (!event.data.id) rows.value.splice(event.index, 1);
 }
 
-function onRowEditDelete(event: { data: DraftParticipant; index: number }) {
-  const row = event.data;
-  if (row.isNew) {
-    rows.value = rows.value.filter(r => r !== row);
+function onRowEditDelete(event: { data: Participant; index: number }) {
+  const participant = event.data;
+  if (!participant.id) {
+    rows.value.splice(event.index, 1);
     return;
-  }
-  if (row.id) {
-    deleteParticipant(row.id).then(() => {
-      rows.value = rows.value.filter(r => r.id !== row.id);
-      fetchParticipants();
-      toast.add({
-        severity: 'success',
-        summary: 'Participant deleted',
-        detail: `Participant ${row.name} has been deleted.`,
-        life: 3000 
-      });
+  } else {
+    deleteParticipant(participant.id)
+    sendModeratorMessage({
+      event_type: "delete",
+      command: "delete_participant",
+      participantid: participant.id
+    })
+    sendHomeMessage({
+      event_type: "delete",
+      command: "delete_participant",
+      participantid: participant.id
+    })
+    toast.add({
+      severity: 'success',
+      summary: 'Participant deleted',
+      detail: `Participant ${participant.name} has been deleted.`,
+      life: 3000
     });
-    fetchParticipants(); // Refresh the participants list after deletion
   }
 }
 
 function onAddParticipant() {
-  const draft: DraftParticipant = {
-    id: `new-${Date.now()}` as unknown as Participant['id'],
+  const draft: Participant = {
+    id: undefined,
     name: '',
     seat: seatOptions(null)[0] ?? null,
     interactions: false,
-    isNew: true,
   };
   rows.value = [draft, ...rows.value];
   editingRows.value = [...editingRows.value, draft];
 }
 
 function onClearSeats() {
-  rows.value.forEach(p => p.seat = null);
-  Promise.all(rows.value.map(persist)).then(fetchParticipants);
+  participants.value.forEach(p => p.seat = null);
+  //Promise.all(rows.value.map(persist)).then(fetchParticipants);
 }
 
 function onHandsOff() {
-  rows.value.forEach(p => p.interactions = false);
-  Promise.all(rows.value.map(persist)).then(fetchParticipants);
+  participants.value.forEach(p => p.interactions = false);
+  //Promise.all(rows.value.map(persist)).then(fetchParticipants);
 }
 </script>
 
 <template>
   <div class="participant-manager">
     <div class="dashboard-header">
-      
+
       <InputText style="width: 400px" v-model="filters.global.value" placeholder="Search participant ..."></InputText>
-      
+
       <div class="participant-actions">
-        <Button  @click="onHandsOff">
+        <Button @click="onHandsOff">
           <template #icon>
             <i class="material-symbols-outlined">do_not_touch</i>
           </template>
         </Button>
 
-        <Button  @click="onClearSeats">
+        <Button @click="onClearSeats">
           <template #icon>
             <i class="material-symbols-outlined">chair</i>
           </template>
@@ -158,16 +185,17 @@ function onHandsOff() {
     <Splitter class="dashboard">
       <SplitterPanel class="participants-container">
 
-        <DataTable v-if="rows.length>0" :value="rows" v-model:editingRows="editingRows" editMode="row" dataKey="id" scrollHeight="flex"
-          tableLayout="fixed" @row-edit-save="onRowEditSave" @row-edit-cancel="onRowEditCancel"
-          :rowClass="(data: DraftParticipant) => (data.seat == null ? 'row-unseated' : '')" class="participants-table"
+        <!-- :rowClass="(data: DraftParticipant) => (data.seat == null ? 'row-unseated' : '')" class="participants-table" -->
+        <DataTable v-if="rows.length > 0" :value="rows" v-model:editingRows="editingRows" editMode="row" dataKey="id"
+          scrollHeight="flex" tableLayout="fixed" @row-edit-save="onRowEditSave" @row-edit-cancel="onRowEditCancel"
+          :rowClass="(data: Participant) => (data.seat == null ? 'row-unseated' : '')" class="participants-table"
           :filters="filters" filterDisplay="menu" :globalFilterFields="['name', 'seat']"
           :filterOperator="FilterOperator.OR" scrollable>
 
           <Column field="seat" header="Seat" style="width: 150px" sortable>
             <template #body="{ data }">
               <Select v-model="data.seat" :options="seatOptions(data.seat)" :show-clear="true" class="seat-select"
-                @change="persist(data).then(fetchParticipants)">
+                @change="persist(data)">
                 <template #value="{ value }">
                   <span v-if="value" class="seat">{{ value }}</span>
                   <span v-else>
@@ -206,12 +234,12 @@ function onHandsOff() {
           </Column>
 
           <Column :rowEditor="true" style="width: 110px;" bodyStyle="text-align: center">
-            <template #body="{ data, rowIndex, editorInitCallback }">
+            <template #body="{ data, index, editorInitCallback }">
               <div class="interactions">
                 <Button text rounded @click="editorInitCallback($event)">
                   <template #icon><i class="material-symbols-outlined">edit</i></template>
                 </Button>
-                <Button text rounded @click="onRowEditDelete({ data, index: rowIndex })">
+                <Button text rounded @click="onRowEditDelete({ data, index })">
                   <template #icon><i class="material-symbols-outlined">delete</i></template>
                 </Button>
               </div>
@@ -235,14 +263,14 @@ function onHandsOff() {
 
 <style scoped>
 .participant-manager {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .dashboard {
-    flex: 1;
-    min-height: 0;
+  flex: 1;
+  min-height: 0;
 }
 
 .participants-container {
@@ -259,7 +287,7 @@ function onHandsOff() {
   border-radius: var(--br-medium);
 }
 
-.participant-actions{
+.participant-actions {
   display: flex;
   align-items: center;
   gap: var(--space-small);

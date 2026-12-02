@@ -1,17 +1,16 @@
 <script lang="ts" setup>
 // Vue-stuff
-import { ref, computed, onMounted, onUnmounted, provide, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, provide } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n';
 import { updatePrimaryPalette } from '@primeuix/themes';
 // globals and services
-import { settings } from '@/globals/settings'
+import { settings, settingsFromJSON  } from '@/globals/settings'
 import { useWebsocketService } from '@/services/websocket_service'
 import '@/assets/main.css'
 import { API_BASE_URL } from '@/config'
 import { participants } from '@/globals/participants'
 import { getParticipants } from '@/services/participant_service'
-import palettes from '@/assets/palettes.json'
 import type { Slide } from "@/services/slide_service"
 import { sendModeratorMessage } from "@/services/moderator_service";
 import { backgroundSlideParticipant } from '@/globals/background';
@@ -42,11 +41,12 @@ let stop: (() => void) | undefined
 
 onMounted(async () => {
   //stop = parameterStore.subscribe((c) => parameterChanges.value.push(c))
+  /*
   await getParticipants().then(response => {
     participants.value = response.data.participants;
   }).catch(error => {
     console.error("Error fetching participants:", error);
-  });
+  });*/
   wsService.connect(channelId, socketUrl)
   wsService.on(channelId, 'message', handleMessage)
   window.addEventListener('keydown', handleKeyDown)
@@ -95,6 +95,10 @@ function sendModeratorAParticipantRequest(participantid: string) {
   })
 }
 
+function updateSettings(data) {
+  settingsFromJSON(data) 
+}
+
 const handleMessage = (data) => {
   console.log("got message: ", data)
   try {
@@ -115,25 +119,7 @@ const handleMessage = (data) => {
     }
 
     if (data.event_type === 'settings_update' || data.message) {
-      if (settings.value.palette != data.settings.palette) {
-        settings.value.palette = data.settings.palette
-        updatePrimaryPalette(palettes[settings.value.palette]);
-      }
-
-      if (settings.value.background_participant_slide != data.settings.background_participant_slide) {
-        settings.value.background_participant_slide = data.settings.background_participant_slide
-      }
-
-      if (settings.value.background_participant_slide_on_welcome_screens != data.settings.background_participant_slide_on_welcome_screens) {
-        settings.value.background_participant_slide_on_welcome_screens = data.settings.background_participant_slide_on_welcome_screens
-      }
-
-      // Only update if the payload actually carries the field, so older/other payloads
-      // cannot wipe the locally loaded setting back to ''
-      if (data.settings.background_participant_slide !== undefined
-        && settings.value.background_participant_slide != data.settings.background_participant_slide) {
-        settings.value.background_participant_slide = data.settings.background_participant_slide
-      }
+      updateSettings(data)
     }
   } catch (e) {
     console.error('Error processing WebSocket message:', e)

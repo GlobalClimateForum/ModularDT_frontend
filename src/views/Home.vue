@@ -7,16 +7,18 @@ import Checkbox from 'primevue/checkbox'
 import { ref, onMounted, computed, onBeforeMount, onUnmounted } from 'vue'
 import router from '@/router'
 import { useI18n } from 'vue-i18n';
-import { settings } from '@/globals/settings'
+import { settings, settingsFromJSON } from '@/globals/settings'
 import { type Event, getEventById } from '@/services/event_service'
 import { authorizeModerator } from '@/services/settings_service' // adjust path
-import { participants } from '@/globals/participants'
+import { participants, seatedParticipants, updateParticipantsByID } from '@/globals/participants'
 import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendHomeMessage } from '@/services/home_service'
 import { avatarUri as buildAvatarUri, makeStyle, type StyleName } from '@/services/avatar_service';
 import '@/assets/main.css'
 import { useSessionStorage } from '@vueuse/core'
 import { useWebsocketService } from '@/services/websocket_service'
 import { API_BASE_URL } from '@/config'
+import { updateStateForModerator, updateStateForHome } from '@/globals/global_state';
 
 
 const { t } = useI18n();
@@ -25,7 +27,6 @@ const event = ref<Event | null>(null)
 const selectedRole = ref<string | null>(null)
 const pin = ref<any>(null)
 const pinError = ref(false)
-const seatedParticipants = computed(() => participants.value.filter(p => p.seat !== null));
 const selectedMonitors = ref<number[]>([])
 
 const wsService = useWebsocketService()
@@ -35,6 +36,8 @@ const socketUrl = wsUrlHome + ``
 
 const pinOk = useSessionStorage('pin_ok', '0')
 
+const home_client_id = Math.random().toString(36).substring(2, 16)
+
 onBeforeMount(() => {
   wsService.connect(channelId, socketUrl)
   wsService.on(channelId, 'message', handleMessage)
@@ -42,6 +45,11 @@ onBeforeMount(() => {
   sendModeratorMessage({
     'event_type': 'request',
     'command': 'request_from_home',
+  })
+  sendHomeMessage({
+    'event_type': 'request',
+    'command': 'request_from_home',
+    'home_client_id': home_client_id
   })
 })
 
@@ -68,9 +76,31 @@ const handleMessage = async (data) => {
   console.log("message: ", data)
   try {
     if (data.event_type === 'update' || data.message) {
-      if (data.command === 'update_home') {
-        settings.value.number_of_screens = data.settings.number_of_screens
-        settings.value.palette = data.settings.palette
+      if (data.command === 'update_home_state') {
+        settingsFromJSON(data)
+      }
+      if (data.command === 'update_participant') {
+        updateParticipantsByID(data.participantid)
+      }
+    }
+    if (data.event_type === 'request' || data.message) {
+      if (data.command === 'request_from_moderator') {
+        updateStateForModerator()
+      }
+      if (data.command === 'request_from_home') {
+        if (data.home_client_id != home_client_id) {
+          updateStateForHome()
+        }
+      }
+    }
+    if (data.event_type === 'add' || data.message) {
+      if (data.command === 'add_participant') {
+        updateParticipantsByID(data.participantid)
+      }     
+    }
+    if (data.event_type === 'delete' || data.message) {
+      if (data.command === 'delete_participant') {
+        participants.value = participants.value.filter(p => p.id !== data.participantid);
       }
     }
   } catch (e) {

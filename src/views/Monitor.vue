@@ -3,10 +3,10 @@
 import { useRoute } from 'vue-router'
 import { computed, onMounted, onUnmounted, onBeforeMount, ref, provide } from 'vue'
 import { useI18n } from 'vue-i18n';
-import { updatePrimaryPalette } from '@primeuix/themes';
+//import { updatePrimaryPalette } from '@primeuix/themes';
 // globals and services
 import type { Slide, SlideSection } from '@/services/slide_service';
-import { settings } from '@/globals/settings'
+import { settings, settingsFromJSON } from '@/globals/settings'
 import { type ParameterChange } from '@/services/parameterstore_service'
 import parameterStore from '@/services/parameterstore_service'
 import { useWebsocketService } from '@/services/websocket_service'
@@ -15,7 +15,6 @@ import { backgroundSlideMonitor } from '@/globals/background';
 import { sendModeratorMessage } from '@/services/moderator_service'
 import { useParameterStore } from '@/services/parameterstore_service';
 import '@/assets/main.css'
-import palettes from '@/assets/palettes.json'
 import { API_BASE_URL } from '@/config'
 // components
 import SlideView from '@/components/SlideView.vue';
@@ -119,32 +118,7 @@ function applyParameterChange(slide: Slide, change: ParameterChange | undefined)
 }
 
 function updateSettings(data) {
-  if (settings.value.background_monitor_slide_on_welcome_screens != data.settings.background_monitor_slide_on_welcome_screens) {
-    settings.value.background_monitor_slide_on_welcome_screens = data.settings.background_monitor_slide_on_welcome_screens
-  }
-
-  if (settings.value.number_of_screens != data.settings.number_of_screens) {
-    settings.value.number_of_screens = data.settings.number_of_screens
-  }
-
-  if (settings.value.show_screen_id != data.settings.show_screen_id) {
-    settings.value.show_screen_id = data.settings.show_screen_id
-  }
-
-  if (settings.value.palette != data.settings.palette) {
-    settings.value.palette = data.settings.palette
-    updatePrimaryPalette(palettes[settings.value.palette]);
-  }
-
-  if (settings.value.background_monitor_slide != data.settings.background_monitor_slide) {
-    settings.value.background_monitor_slide = data.settings.background_monitor_slide
-  }
-
-  // Only update if the payload actually carries the field, so older/other payloads
-  // cannot wipe the locally loaded setting back to ''
-  if (data.settings.background_monitor_slide !== undefined && settings.value.background_monitor_slide != data.settings.background_monitor_slide) {
-    settings.value.background_monitor_slide = data.settings.background_monitor_slide
-  }
+  settingsFromJSON(data) 
 }
 
 const handleMessage = (data) => {
@@ -184,13 +158,12 @@ const handleMessage = (data) => {
       }
     }
 
-
     if (data.event_type === 'settings_update' || data.message) {
       updateSettings(data)
     }
 
     if (data.event_type === 'data_update' || data.message) {
-      updateSettings(data)
+      //updateSettings(data)
       livePresentationActive.value = data.presentation.livePresentationActive
       currentSlide.value = data.presentation.slide
     }

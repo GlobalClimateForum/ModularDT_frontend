@@ -20,8 +20,6 @@ import { settings, fetchSettings } from '@/globals/settings'
 import { slides, fetchSlides } from '@/globals/slides'
 import { updateSettings, isModerator, clearModerator } from "@/services/settings_service";
 import { saveEvent, deleteEvent } from "@/services/event_service";
-import { sendMonitorsMessage } from "@/services/monitor_service";
-import { sendParticipantsMessage } from "@/services/participant_service";
 import { getEventOptions, getEventById, type Event, type EventOption } from '@/services/event_service'
 import { useParameterStore } from '@/services/parameterstore_service';
 import { styleNames, previewUri, prettyName } from '@/services/avatar_service';
@@ -132,16 +130,6 @@ async function removeEvent(eventID: number) {
   }
 }
 
-const onPaletteChange = ({ value }: { value: string }) => {
-  const palette = palettes[value as keyof typeof palettes];
-  if (palette) {
-    updatePrimaryPalette(palette);
-  }
-  settings.value.palette = value;
-  updateSettingsForMonitors()
-  updateSettingsForParticipants()
-};
-
 function changePassword() {
   dialog.open(changePasswordComponent, {
     props: {
@@ -189,6 +177,7 @@ onMounted(async () => {
   await fetchSlides(); // populate the background slide dropdowns
 });
 
+/*
 function updateSettingsForMonitors() {
   sendMonitorsMessage({
       'event_type': 'settings_update',
@@ -200,17 +189,6 @@ function updateSettingsForMonitors() {
         'palette': settings.value.palette
     }
   })
-  sendModeratorMessage({
-    'event_type': 'update',
-    'command': 'update_monitor_settings',
-    'settings': {
-      'number_of_screens': settings.value.number_of_screens,
-      'background_monitor_slide': settings.value.background_monitor_slide,
-      'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens,
-      'show_screen_id': settings.value.show_screen_id,
-      'palette': settings.value.palette
-    }
-  })
 }
 
 function updateSettingsForParticipants() {
@@ -218,8 +196,7 @@ function updateSettingsForParticipants() {
     'event_type': 'settings_update',
     'settings': {
       'palette': settings.value.palette,
-      'background_participant_slide': settings.value.background_participant_slide,
-      'background_participant_slide_on_welcome_screens': settings.value.background_participant_slide_on_welcome_screens
+
     }
   })
   sendModeratorMessage({
@@ -231,7 +208,35 @@ function updateSettingsForParticipants() {
       'background_participant_slide_on_welcome_screens': settings.value.background_participant_slide_on_welcome_screens
     }
   })
+} */
+
+function updateAllSettings() {
+   sendModeratorMessage({
+    'event_type': 'update',
+    'command': 'update_settings',
+    'settings': {
+      'number_of_screens': settings.value.number_of_screens,
+      'background_monitor_slide': settings.value.background_monitor_slide,
+      'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens,
+      'show_screen_id': settings.value.show_screen_id,
+      'palette': settings.value.palette,
+      'theme': settings.value.theme,
+      'background_participant_slide': settings.value.background_participant_slide,
+      'background_participant_slide_on_welcome_screens': settings.value.background_participant_slide_on_welcome_screens,
+      'avatar_style': settings.value.avatar_style
+    }
+  })
 }
+
+const onPaletteChange = ({ value }: { value: string }) => {
+  const palette = palettes[value as keyof typeof palettes];
+  if (palette) {
+    updatePrimaryPalette(palette);
+  }
+  settings.value.palette = value;
+  updateAllSettings()
+};
+
 
 function clearDrafts() {
   const item_keys = Object.keys(localStorage);
@@ -287,12 +292,12 @@ function copyParameterStoreToClipboard() {
           <div class="label-container">
             <label>{{ $t('moderator.settings.background_monitor_slide') }}</label>
             <Select v-model="settings.background_monitor_slide" :options="slideOptions" optionLabel="label"
-              optionValue="value" fluid @change="updateSettingsForMonitors()" />
+              optionValue="value" fluid @change="updateAllSettings()" />
           </div>
 
           <div class="labeled-checkbox">
             <Checkbox v-model="settings.background_monitor_slide_on_welcome_screens" binary
-              inputId="background_image_on_monitor_welcome_screens-checkbox" @change="updateSettingsForMonitors()" />
+              inputId="background_image_on_monitor_welcome_screens-checkbox" @change="updateAllSettings()" />
             <Label for="background_image_on_monitor_welcome_screens-checkbox"> {{
               $t('moderator.settings.background_image_on_welcome_screens') }} </Label>
           </div>
@@ -300,12 +305,12 @@ function copyParameterStoreToClipboard() {
           <div class="label-container">
             <label>{{ $t('moderator.settings.background_participant_slide') }}</label>
             <Select v-model="settings.background_participant_slide" :options="slideOptions" optionLabel="label"
-              optionValue="value" fluid @change="updateSettingsForParticipants()" />
+              optionValue="value" fluid @change="updateAllSettings()" />
           </div>
 
           <div class="labeled-checkbox">
             <Checkbox v-model="settings.background_participant_slide_on_welcome_screens" binary
-              inputId="background_image_on_participant_welcome_screens-checkbox" @change="updateSettingsForParticipants()" />
+              inputId="background_image_on_participant_welcome_screens-checkbox" @change="updateAllSettings()" />
             <Label for="background_image_on_participant_welcome_screens-checkbox"> {{
               $t('moderator.settings.background_image_on_welcome_screens') }} </Label>
           </div>
@@ -341,12 +346,12 @@ function copyParameterStoreToClipboard() {
           <div class="label-container">
             <label>{{ $t('moderator.settings.theme') }}</label>
             <SelectButton fluid v-model="settings.theme" :options="themeOptions" optionLabel="label"
-              optionValue="value" />
+              optionValue="value" @change="updateAllSettings()"/>
           </div>
 
           <div class="label-container">
             <label>Avatar Style</label>
-            <Select v-model="settings.avatar_style" :options="styleNames" fluid>
+            <Select v-model="settings.avatar_style" :options="styleNames" @change="updateAllSettings()" fluid>
               <template #option="{ option }">
                 <div class="style-option">
                   <img :src="previewUri(option)" width="28" height="28" />
@@ -433,11 +438,11 @@ function copyParameterStoreToClipboard() {
           <div class="label-container">
             <label for="number_of_screens" class="form-label">{{ $t('moderator.settings.numberscreens') }}</label>
             <InputNumber id="number_of_screens" v-model="settings.number_of_screens" :min="1" :max="8" placeholder="4"
-              fluid @update:modelValue="updateSettingsForMonitors()" />
+              fluid @update:modelValue="updateAllSettings()" />
           </div>
           <div class="labeled-checkbox">
             <Checkbox v-model="settings.show_screen_id" binary inputId="show_screen_id-checkbox"
-              @change="updateSettingsForMonitors()" />
+              @change="updateAllSettings()" />
             <Label for="show_screen_id-checkbox"> {{ $t('moderator.settings.show_screen_id') }}</Label>
           </div>
         </div>
