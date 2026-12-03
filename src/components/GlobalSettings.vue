@@ -177,41 +177,9 @@ onMounted(async () => {
   await fetchSlides(); // populate the background slide dropdowns
 });
 
-/*
-function updateSettingsForMonitors() {
-  sendMonitorsMessage({
-      'event_type': 'settings_update',
-      'settings': {
-        'number_of_screens': settings.value.number_of_screens,
-        'background_monitor_slide': settings.value.background_monitor_slide,
-        'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens,
-        'show_screen_id': settings.value.show_screen_id,
-        'palette': settings.value.palette
-    }
-  })
-}
-
-function updateSettingsForParticipants() {
-  sendParticipantsMessage({
-    'event_type': 'settings_update',
-    'settings': {
-      'palette': settings.value.palette,
-
-    }
-  })
-  sendModeratorMessage({
-    'event_type': 'update',
-    'command': 'update_participant_settings',
-    'settings': {
-      'palette': settings.value.palette,
-      'background_participant_slide': settings.value.background_participant_slide,
-      'background_participant_slide_on_welcome_screens': settings.value.background_participant_slide_on_welcome_screens
-    }
-  })
-} */
 
 function updateAllSettings() {
-   sendModeratorMessage({
+  sendModeratorMessage({
     'event_type': 'update',
     'command': 'update_settings',
     'settings': {
@@ -223,7 +191,10 @@ function updateAllSettings() {
       'theme': settings.value.theme,
       'background_participant_slide': settings.value.background_participant_slide,
       'background_participant_slide_on_welcome_screens': settings.value.background_participant_slide_on_welcome_screens,
-      'avatar_style': settings.value.avatar_style
+      'avatar_style': settings.value.avatar_style,
+      'language': settings.value.language,
+      'carto_api_key': settings.value.carto_api_key,
+      'dev_mode': settings.value.dev_mode
     }
   })
 }
@@ -298,8 +269,8 @@ function copyParameterStoreToClipboard() {
           <div class="labeled-checkbox">
             <Checkbox v-model="settings.background_monitor_slide_on_welcome_screens" binary
               inputId="background_image_on_monitor_welcome_screens-checkbox" @change="updateAllSettings()" />
-            <Label for="background_image_on_monitor_welcome_screens-checkbox"> {{
-              $t('moderator.settings.background_image_on_welcome_screens') }} </Label>
+            <label for="background_image_on_monitor_welcome_screens-checkbox"> {{
+              $t('moderator.settings.background_image_on_welcome_screens') }} </label>
           </div>
 
           <div class="label-container">
@@ -311,8 +282,8 @@ function copyParameterStoreToClipboard() {
           <div class="labeled-checkbox">
             <Checkbox v-model="settings.background_participant_slide_on_welcome_screens" binary
               inputId="background_image_on_participant_welcome_screens-checkbox" @change="updateAllSettings()" />
-            <Label for="background_image_on_participant_welcome_screens-checkbox"> {{
-              $t('moderator.settings.background_image_on_welcome_screens') }} </Label>
+            <label for="background_image_on_participant_welcome_screens-checkbox"> {{
+              $t('moderator.settings.background_image_on_welcome_screens') }} </label>
           </div>
 
           <div class="label-container">
@@ -345,8 +316,8 @@ function copyParameterStoreToClipboard() {
 
           <div class="label-container">
             <label>{{ $t('moderator.settings.theme') }}</label>
-            <SelectButton fluid v-model="settings.theme" :options="themeOptions" optionLabel="label"
-              optionValue="value" @change="updateAllSettings()"/>
+            <SelectButton fluid v-model="settings.theme" :options="themeOptions" optionLabel="label" optionValue="value"
+              @change="updateAllSettings()" />
           </div>
 
           <div class="label-container">
@@ -392,7 +363,7 @@ function copyParameterStoreToClipboard() {
             <label for="language" class="form-label">{{ $t('moderator.settings.language') }}</label>
             <!-- Select-Komponente für das Dropdown-Menü -->
             <Select id="language" v-model="settings.language" :options="translatedLocales" optionLabel="label"
-              optionValue="value" fluid />
+              optionValue="value" @change="updateAllSettings()" fluid />
           </div>
 
           <div class="label-container">
@@ -443,7 +414,7 @@ function copyParameterStoreToClipboard() {
           <div class="labeled-checkbox">
             <Checkbox v-model="settings.show_screen_id" binary inputId="show_screen_id-checkbox"
               @change="updateAllSettings()" />
-            <Label for="show_screen_id-checkbox"> {{ $t('moderator.settings.show_screen_id') }}</Label>
+            <label for="show_screen_id-checkbox"> {{ $t('moderator.settings.show_screen_id') }}</label>
           </div>
         </div>
 

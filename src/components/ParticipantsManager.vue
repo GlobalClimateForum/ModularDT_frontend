@@ -17,7 +17,7 @@ import "@/assets/main.css";
 import { settings } from '@/globals/settings';
 import { type Participant, updateParticipant, createParticipant, deleteParticipant } from "@/services/participant_service";
 import { type StyleName, makeStyle, avatarUri as buildAvatarUri } from '@/services/avatar_service';
-import { participants, fetchParticipants, updateParticipantsByParticipant, updateParticipantsByID } from '@/globals/participants';
+import { participants } from '@/globals/participants';
 import { sendModeratorMessage } from '@/services/moderator_service';
 import { sendHomeMessage } from '@/services/home_service';
 
@@ -25,7 +25,7 @@ const { onSaveItem } = useItemSave();
 
 const toast = useToast();
 
-type DraftParticipant = Participant & { isNew?: boolean };
+// type DraftParticipant = Participant & { isNew?: boolean };
 
 const filters = ref({
   global: { value: null, matchMode: FilterMatchMode.CONTAINS },
@@ -40,7 +40,7 @@ const rows: Ref<Participant[]> = ref([...participants.value]);
 
 watch(participants, v => { rows.value = [...v] }, { deep: true })
 
-const editingRows = ref<DraftParticipant[]>([]);
+const editingRows = ref<Participant[]>([]);
 
 /* ---------- avatar styles ---------- */
 const avatarStyle = computed(() =>
@@ -96,7 +96,7 @@ async function persist(participant: Participant) {
 }
 
 
-function onRowEditSave(event: { data: DraftParticipant; newData: DraftParticipant; index: number }) {
+function onRowEditSave(event: { data: Participant; newData: Participant; index: number }) {
   // not necessary?
   // rows.value[event.index] = event.newData;
   persist(event.newData);

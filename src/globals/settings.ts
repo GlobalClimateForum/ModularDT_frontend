@@ -49,4 +49,5 @@ export function settingsFromJSON(data) {
   setIfChanged(settings.value, data.settings)
   const palette = palettes[settings.value.palette as keyof typeof palettes];
   if (palette) updatePrimaryPalette(palette);
+  
 }
