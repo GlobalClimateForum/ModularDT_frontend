@@ -1,15 +1,15 @@
 <script lang="ts" setup>
 // Vue-stuff
-import { ref, computed, onMounted, onUnmounted, provide } from 'vue'
+import { ref, computed, onMounted, onUnmounted, provide, type ComputedRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n';
 import { updatePrimaryPalette } from '@primeuix/themes';
 // globals and services
-import { settings, settingsFromJSON  } from '@/globals/settings'
+import { settings, settingsFromJSON } from '@/globals/settings'
 import { useWebsocketService } from '@/services/websocket_service'
 import '@/assets/main.css'
 import { API_BASE_URL } from '@/config'
-import { participants } from '@/globals/participants'
+import { participants, updateParticipantsByID } from '@/globals/participants'
 import { getParticipants } from '@/services/participant_service'
 import type { Slide } from "@/services/slide_service"
 import { sendModeratorMessage } from "@/services/moderator_service";
@@ -29,8 +29,16 @@ const channelId = `participant/${currentId.value}/`
 const wsUrlParticipant = new URL('/ws/participant/', API_BASE_URL)
 const socketUrl = wsUrlParticipant + `${currentId.value}/`
 
-const currentParticipantName = ref<String>("")
-const activeParticipant = ref<Boolean>(false)
+// TODO: current Participant name should be computed!
+const currentParticipantName : ComputedRef<string> = computed<string>(() => {
+  const filteredResult = participants.value.find((p) => p.seat === Number(Array.isArray(currentId.value) ? currentId.value[0] : currentId.value));
+  return filteredResult ? filteredResult.name : ""
+}) 
+
+const activeParticipant : ComputedRef<boolean> = computed<boolean>(() => {
+  const filteredResult = participants.value.find((p) => p.seat === Number(Array.isArray(currentId.value) ? currentId.value[0] : currentId.value));
+  return filteredResult ? true : false
+})
 const slideshowActive = ref<Boolean>(false)
 const mySlideshow = ref<Slide[] | null>(null);
 const myCurrentSlide = ref<Slide | null>(null);
@@ -51,9 +59,6 @@ onMounted(async () => {
   wsService.on(channelId, 'message', handleMessage)
   window.addEventListener('keydown', handleKeyDown)
   sendModeratorAParticipantRequest(`${currentId.value}`)
-  const filteredResult = participants.value.find((p) => p.seat === Number(Array.isArray(currentId.value) ? currentId.value[0] : currentId.value));
-  currentParticipantName.value = filteredResult ? filteredResult.name : ""
-  activeParticipant.value = filteredResult ? true : false
 })
 
 onUnmounted(() => {
@@ -96,7 +101,7 @@ function sendModeratorAParticipantRequest(participantid: string) {
 }
 
 function updateSettings(data) {
-  settingsFromJSON(data) 
+  settingsFromJSON(data)
 }
 
 const handleMessage = (data) => {
@@ -117,9 +122,14 @@ const handleMessage = (data) => {
       currentSlideIndex = -1
       mySlideshowId = -1
     }
+    if (data.event_type === 'update' || data.message) {
+      if (data.event_type === 'update-settings' || data.message) {
+        updateSettings(data)
+      }
 
-    if (data.event_type === 'settings_update' || data.message) {
-      updateSettings(data)
+      if (data.command === 'update_participant') {
+        updateParticipantsByID(data.participantid)
+      }
     }
   } catch (e) {
     console.error('Error processing WebSocket message:', e)
@@ -204,10 +214,11 @@ const handleSwipe = () => {
     </div>
   </div>
   <div v-else>
-    <div v-if="settings.background_participant_slide_on_welcome_screens && backgroundSlideParticipant" class="background-slide">
-        <SlideView :preview="false" :slide="backgroundSlideParticipant" :showframe="false"
-          :sections="backgroundSlideParticipant.sections ?? []" />
-      </div>
+    <div v-if="settings.background_participant_slide_on_welcome_screens && backgroundSlideParticipant"
+      class="background-slide">
+      <SlideView :preview="false" :slide="backgroundSlideParticipant" :showframe="false"
+        :sections="backgroundSlideParticipant.sections ?? []" />
+    </div>
     <div class="welcome show-bg-text">
     </div>
     <div class="centered">
@@ -223,18 +234,6 @@ const handleSwipe = () => {
     </div>
   </div>
 </template>
-
-<!--  <div v-else class="welcome show-bg-text">
-    <div v-if="(activeParticipant)" style="position: absolute;">
-      <h2 style="font-size: 2rem;">{{ t('participant.greeting') }} {{ currentParticipantName }}</h2>
-      <p> {{ t('participant.waiting') }} </p>
-    </div>
-    <div v-else style="position: absolute;">
-      <h2 style="font-size: 2rem;">{{ t('participant.greeting') }} {{ currentParticipantName }}</h2>
-      <p> {{ t('participant.invalid') }}</p>
-    </div>
-  </div>
--->
 
 <style scoped>
 .slideshow-container {

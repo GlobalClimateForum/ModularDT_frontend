@@ -30,7 +30,7 @@ import { API_BASE_URL } from '@/config'
 import { scenes, updateSceneByID, selectedSceneInSceneManager, selectedSceneInSceneShowEditor, removeSlideFromScenesById, getSceneById } from '@/globals/scenes'
 import { slides, updateSlideByID, selectedSlideInSlideManager, selectedSlideInLiveSlides, selectedSlideInSceneEditor, selectedSlideInParticipantSlideshow } from '@/globals/slides'
 import { participants, seatedParticipants, updateParticipantsByID } from '@/globals/participants'
-import { updateStateForModerator, updateStateForHome } from '@/globals/global_state';
+import { updateStateForModerator, updateStateForHome, stateAsJSON } from '@/globals/global_state';
 import '@/assets/main.css'
 // components
 import SlideManager from '@/components/SlideManager.vue';
@@ -402,7 +402,7 @@ function updateDataForMonitor(monitorid: string) {
 
 function updateDataForMonitors() {
   sendMonitorsMessage({
-    'event_type': 'settings_update',
+    'event_type': 'update_settings',
     'settings': {
       'number_of_screens': settings.value.number_of_screens,
       'show_screen_id': settings.value.show_screen_id,
@@ -429,13 +429,9 @@ function updateDataForParticipant(participantseat: string) {
 
 function updateDataForParticipants() {
   sendParticipantsMessage({
-    'event_type': 'settings_update',
-    'settings': {
-      'palette': settings.value.palette,
-      'avatar_style': settings.value.avatar_style,
-      'background_participant_slide': settings.value.background_participant_slide,
-      'background_participant_slide_on_welcome_screens': settings.value.background_participant_slide_on_welcome_screens,
-    }
+    'event_type': 'update',
+    'command': 'update_settings',
+    ...stateAsJSON()
   })
   for (let participant of seatedParticipants.value) {
     if (participant.seat !== null) {

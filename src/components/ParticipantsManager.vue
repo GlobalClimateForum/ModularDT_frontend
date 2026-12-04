@@ -15,7 +15,7 @@ import { useItemSave } from '@/generics/saveItem'
 // globals and services
 import "@/assets/main.css";
 import { settings } from '@/globals/settings';
-import { type Participant, updateParticipant, createParticipant, deleteParticipant } from "@/services/participant_service";
+import { type Participant, updateParticipant, createParticipant, deleteParticipant, sendParticipantsMessage } from "@/services/participant_service";
 import { type StyleName, makeStyle, avatarUri as buildAvatarUri } from '@/services/avatar_service';
 import { participants } from '@/globals/participants';
 import { sendModeratorMessage } from '@/services/moderator_service';
@@ -87,6 +87,11 @@ async function persist(participant: Participant) {
       participantid: participant.id
     })
     sendHomeMessage({
+      event_type: "update",
+      command: "update_participant",
+      participantid: participant.id
+    })
+    sendParticipantsMessage({
       event_type: "update",
       command: "update_participant",
       participantid: participant.id
