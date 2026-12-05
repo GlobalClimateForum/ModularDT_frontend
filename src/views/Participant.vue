@@ -10,7 +10,7 @@ import { useWebsocketService } from '@/services/websocket_service'
 import '@/assets/main.css'
 import { API_BASE_URL } from '@/config'
 import { participants, updateParticipantsByID } from '@/globals/participants'
-import { getParticipants } from '@/services/participant_service'
+import { getParticipants, type Participant } from '@/services/participant_service'
 import type { Slide } from "@/services/slide_service"
 import { sendModeratorMessage } from "@/services/moderator_service";
 import { backgroundSlideParticipant } from '@/globals/background';
@@ -29,15 +29,18 @@ const channelId = `participant/${currentId.value}/`
 const wsUrlParticipant = new URL('/ws/participant/', API_BASE_URL)
 const socketUrl = wsUrlParticipant + `${currentId.value}/`
 
-// TODO: current Participant name should be computed!
-const currentParticipantName : ComputedRef<string> = computed<string>(() => {
-  const filteredResult = participants.value.find((p) => p.seat === Number(Array.isArray(currentId.value) ? currentId.value[0] : currentId.value));
-  return filteredResult ? filteredResult.name : ""
-}) 
+const myParticipant: ComputedRef<Participant | undefined> = computed<Participant | undefined>(() => {
+  const participantFound = participants.value.find((p) => p.seat === Number(Array.isArray(currentId.value) ? currentId.value[0] : currentId.value));
+  return participantFound
+})
 
-const activeParticipant : ComputedRef<boolean> = computed<boolean>(() => {
-  const filteredResult = participants.value.find((p) => p.seat === Number(Array.isArray(currentId.value) ? currentId.value[0] : currentId.value));
-  return filteredResult ? true : false
+const myParticipantName: ComputedRef<string> = computed<string>(() => {
+  return myParticipant.value?.name ?? ""
+})
+provide('myParticipantName', myParticipantName);
+
+const activeParticipant: ComputedRef<boolean> = computed<boolean>(() => {
+  return myParticipant.value ? true : false
 })
 const slideshowActive = ref<Boolean>(false)
 const mySlideshow = ref<Slide[] | null>(null);
@@ -49,12 +52,6 @@ let stop: (() => void) | undefined
 
 onMounted(async () => {
   //stop = parameterStore.subscribe((c) => parameterChanges.value.push(c))
-  /*
-  await getParticipants().then(response => {
-    participants.value = response.data.participants;
-  }).catch(error => {
-    console.error("Error fetching participants:", error);
-  });*/
   wsService.connect(channelId, socketUrl)
   wsService.on(channelId, 'message', handleMessage)
   window.addEventListener('keydown', handleKeyDown)
@@ -104,7 +101,7 @@ function updateSettings(data) {
   settingsFromJSON(data)
 }
 
-const handleMessage = (data) => {
+ const handleMessage = async (data) => {
   console.log("got message: ", data)
   try {
     if (data.event_type === 'start_slideshow' || data.message) {
@@ -128,7 +125,16 @@ const handleMessage = (data) => {
       }
 
       if (data.command === 'update_participant') {
-        updateParticipantsByID(data.participantid)
+        console.log("myParticipant: ", myParticipant.value)
+        await updateParticipantsByID(data.participantid)
+        if (!activeParticipant.value) {
+          slideshowActive.value = false
+          myCurrentSlide.value = null
+          currentSlideIndex = -1
+          mySlideshowId = -1
+        }
+        console.log("myParticipant: ", myParticipant.value)
+        console.log("activeParticipant: ", activeParticipant.value)
       }
     }
   } catch (e) {
@@ -222,7 +228,7 @@ const handleSwipe = () => {
     <div class="welcome show-bg-text">
     </div>
     <div class="centered">
-      <h2 style="font-size: 2rem;">{{ t('participant.greeting') }} {{ currentParticipantName }}</h2>
+      <h2 style="font-size: 2rem;">{{ t('participant.greeting') }} {{ myParticipantName }}</h2>
       <!-- Monitor ID is between 1 and the number of screens -->
       <div v-if="activeParticipant">
         <p>{{ t('participant.waiting') }}</p>
