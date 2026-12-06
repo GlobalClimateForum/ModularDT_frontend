@@ -298,6 +298,7 @@ const handleMessage = async (data) => {
         if (selectedSceneInSceneShowEditor.value?.id === data.sceneid) {
           selectedSceneInSceneShowEditor.value = null;
         }
+        existingTags.value = collectAllExistingTags()
       }
       if (data.command === 'delete_slide') {
         slides.value = slides.value.filter(s => s.id !== data.slideid);
@@ -316,6 +317,7 @@ const handleMessage = async (data) => {
         removeSlideFromScenesById(data.slideid)
         removeLiveSlideById(data.slideid)
         updateDataForMonitors()
+        existingTags.value = collectAllExistingTags()
       }
       if (data.command === 'delete_participant') {
         participants.value = participants.value.filter(p => p.id !== data.participantid);
