@@ -152,7 +152,7 @@ const onPlaySlideshow = async (slideshow: Slideshow) => {
         return;
     }
 
-    const options = participants.value.filter(p => p.interactions).map(({ name, seat }) => ({ id: seat, label: name + (seat ? ` (${t('participant.seat')} ${seat})` : '') }));
+    const options = participants.value.filter(p => p.seat).map(({ name, seat }) => ({ id: seat, label: name + (seat ? ` (${t('participant.seat')} ${seat})` : '') }));
     const selected = await dialogService.openOptionDialog(options, `${t('select_participants')}`);
 
     if (selected) {

@@ -1,15 +1,15 @@
 <script setup lang="ts" generic="T extends { id?: number; tags: string[] }">
 // Vue-stuff
-import { ref, onMounted } from 'vue';
+import { ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Chip from 'primevue/chip';
 import Inplace from 'primevue/inplace';
 import AutoComplete from 'primevue/autocomplete';
 // globals and services
-import { getAvailableTags } from '@/services/tag_service';
+import { existingTags } from '@/globals/tags'
 
 
-// T is either Slider or Scene in our case ... 
+// T is either Slide or Scene in our case ... 
 const props = defineProps<{
     item: T | null;
     onAddTagApi: (id: number, tag: string) => Promise<any>;
@@ -23,7 +23,6 @@ const emit = defineEmits<{
 
 const toast = useToast();
 const newTag = ref('');
-const existingTags = ref<string[]>(props.item?.tags || []);
 const suggestions = ref<string[]>([]);
 
 function onRemoveTag(tag: string) {
@@ -70,8 +69,6 @@ function search(event: { query: string }) {
     suggestions.value = existingTags.value
         .filter(t => !already.has(t))
         .filter(t => t.toLowerCase().includes(q));
-    console.log(suggestions.value.length, event.query)
-    console.log(JSON.stringify(suggestions.value))
 }
 </script>
 

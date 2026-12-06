@@ -63,9 +63,10 @@ export function updateSceneByScene(updatedScene: Scene) {
 
 export function removeSlideFromScenesById(id: number) {
     for (let scene of scenes.value) {
-        const slideIndex = scene.slides.findIndex(slide => slide.id === id);
-        if (slideIndex !== -1) {
+        let slideIndex = scene.slides.findIndex(slide => slide.id === id);
+        while (slideIndex !== -1) { 
             scene.slides.splice(slideIndex, 1);
+            slideIndex = scene.slides.findIndex(slide => slide.id === id);
         }
     }
 }

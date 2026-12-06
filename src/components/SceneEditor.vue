@@ -113,7 +113,7 @@ async function saveScene() {
     const scene_ = {
         name: scenename.value,
         description: "",
-        tags: [],
+        tags: props.inp_scene?.tags ?? [],
         slides: validSlidesWithPositions
     };
 

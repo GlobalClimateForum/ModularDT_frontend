@@ -93,20 +93,36 @@ function onDuplicateEditScene(scene: Scene) {
 }
 
 function onTagRemoved(removedTag: string) {
+    sendModeratorMessage({
+        event_type: "remove",
+        command: "remove_tag_from_slide",
+        tag: removedTag,
+        sceneid: selectedSceneInSceneManager.value?.id
+    })
+
     if (selectedSceneInSceneManager.value) {
         selectedSceneInSceneManager.value.tags = selectedSceneInSceneManager.value.tags.filter(tag => tag !== removedTag);
     }
-    existingTags.value = collectAllExistingTags()
+
+    if (selectedSceneInSceneManager.value?.id) {
+        removeTagFromScene(selectedSceneInSceneManager.value.id, removedTag)
+    }
 }
 
 function onTagAdded(addedTag: string) {
+    sendModeratorMessage({
+        event_type: "add",
+        command: "add_tag_to_scene",
+        tag: addedTag,
+        sceneid: selectedSceneInSceneManager.value?.id
+    })
+
     if (selectedSceneInSceneManager.value) {
         selectedSceneInSceneManager.value.tags = [...selectedSceneInSceneManager.value.tags, addedTag];
     }
 
-    let index = existingTags.value.findIndex(tag => tag.toLowerCase() === addedTag.toLowerCase());
-    if (index === -1) {
-        existingTags.value.push(addedTag);
+    if (selectedSceneInSceneManager.value?.id) {
+        addTagToScene(selectedSceneInSceneManager.value.id, addedTag)
     }
 }
 </script>
@@ -117,10 +133,10 @@ function onTagAdded(addedTag: string) {
         <div style="height: 300px; flex: 1; display: flex; width: 100%; ">
             <Splitter layout="horizontal" style="width: 100%; height: 94%">
                 <SplitterPanel class="sub-panel" :size="colLeftSize">
-                    <DataTable :value="filteredScenes" dataKey="id" editMode="row"
-                        scrollable scrollHeight="flex" @row-edit-save="onRowEditSaveScene" responsiveLayout="scroll"
-                        class="my-table" v-model:editingRows="editingRows"
-                        v-model:selection="selectedSceneInSceneManager" selectionMode="single">
+                    <DataTable :value="filteredScenes" dataKey="id" editMode="row" scrollable scrollHeight="flex"
+                        @row-edit-save="onRowEditSaveScene" responsiveLayout="scroll" class="my-table"
+                        v-model:editingRows="editingRows" v-model:selection="selectedSceneInSceneManager"
+                        selectionMode="single">
 
                         <Column field="name" header="" style="text-align: left">
                             <template #editor="slotProps">

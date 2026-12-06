@@ -166,11 +166,13 @@ function onHandsOff() {
       <InputText style="width: 400px" v-model="filters.global.value" placeholder="Search participant ..."></InputText>
 
       <div class="participant-actions">
+        <!--
         <Button @click="onHandsOff">
           <template #icon>
             <i class="material-symbols-outlined">do_not_touch</i>
           </template>
         </Button>
+        -->
 
         <Button @click="onClearSeats">
           <template #icon>
@@ -231,12 +233,13 @@ function onHandsOff() {
             </template>
           </Column>
 
+          <!--
           <Column header="Interactions" style="width: 120px" bodyStyle="text-align: center"
             headerStyle="text-align: center">
             <template #body="{ data }">
               <ToggleSwitch v-model="data.interactions" @change="persist(data)" />
             </template>
-          </Column>
+          </Column> -->
 
           <Column :rowEditor="true" style="width: 110px;" bodyStyle="text-align: center">
             <template #body="{ data, index, editorInitCallback }">

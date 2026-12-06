@@ -8,10 +8,9 @@ import Splitter from 'primevue/splitter';
 import Button from 'primevue/button';
 //import { useConfirm } from "primevue/useconfirm";
 import Chip from 'primevue/chip';
-import { FilterMatchMode } from '@primevue/core/api'
 // globals and services
 import { formatDate } from '@/utils/date_utils';
-import { getSlideById, slides, updateSlideBySlide, selectedSlideInSlideManager } from '@/globals/slides'
+import { getSlideById, slides, selectedSlideInSlideManager } from '@/globals/slides'
 import { updateSlide, deleteSlide } from "@/services/slide_service";
 import { addTagToSlide, removeTagFromSlide } from "@/services/tag_service";
 import { ref, toRaw } from 'vue';
@@ -79,11 +78,6 @@ async function onConfirmDeleteSlide(slide: Slide) {
             selectedSlideInSlideManager.value = null;
         }
     }
-
-    /*
-    slides.value = slides.value.filter(s => s.id !== slide.id);
-
-    }*/
 }
 
 function onDuplicateEditSlide(slide: Slide) {
@@ -96,22 +90,38 @@ function onDuplicateEditSlide(slide: Slide) {
 }
 
 function onTagRemoved(removedTag: string) {
+    sendModeratorMessage({
+        event_type: "remove",
+        command: "remove_tag_from_slide",
+        tag: removedTag,
+        sceneid: selectedSlideInSlideManager.value?.id
+    })
     if (selectedSlideInSlideManager.value) {
         selectedSlideInSlideManager.value.tags = selectedSlideInSlideManager.value.tags.filter(tag => tag !== removedTag);
     }
-    existingTags.value = collectAllExistingTags()
+
+    if (selectedSlideInSlideManager.value?.id) {
+        removeTagFromSlide(selectedSlideInSlideManager.value.id, removedTag)
+    }
 }
 
 function onTagAdded(addedTag: string) {
+    sendModeratorMessage({
+        event_type: "add",
+        command: "add_tag_to_scene",
+        tag: addedTag,
+        sceneid: selectedSlideInSlideManager.value?.id
+    })
+
     if (selectedSlideInSlideManager.value) {
         selectedSlideInSlideManager.value.tags = [...selectedSlideInSlideManager.value.tags, addedTag];
     }
 
-    let index = existingTags.value.findIndex(tag => tag.toLowerCase() === addedTag.toLowerCase());
-    if (index === -1) {
-        existingTags.value.push(addedTag);
+    if (selectedSlideInSlideManager.value?.id) {
+        addTagToSlide(selectedSlideInSlideManager.value.id, addedTag)
     }
 }
+
 </script>
 
 
@@ -173,11 +183,13 @@ function onTagAdded(addedTag: string) {
         </SplitterPanel>
 
         <SplitterPanel class="sub-panel">
-            <SlideView v-if="selectedSlideInSlideManager" :preview="true" :slide="selectedSlideInSlideManager" :showframe="false"
-                :sections="selectedSlideInSlideManager.sections ? selectedSlideInSlideManager.sections : []" :previewBackground="true"
-                class="slide-preview" />
+            <SlideView v-if="selectedSlideInSlideManager" :preview="true" :slide="selectedSlideInSlideManager"
+                :showframe="false"
+                :sections="selectedSlideInSlideManager.sections ? selectedSlideInSlideManager.sections : []"
+                :previewBackground="true" class="slide-preview" />
 
-            <TagView v-if="selectedSlideInSlideManager" :item="selectedSlideInSlideManager ? selectedSlideInSlideManager : null" :onAddTagApi="addTagToSlide" 
+            <TagView v-if="selectedSlideInSlideManager"
+                :item="selectedSlideInSlideManager ? selectedSlideInSlideManager : null" :onAddTagApi="addTagToSlide"
                 :onRemoveTagApi="removeTagFromSlide" @tagRemoved="onTagRemoved" @tagAdded="onTagAdded" />
 
             <div v-else class="slide-preview"

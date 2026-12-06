@@ -49,6 +49,9 @@ import LiveParameters from '@/components/LiveParameters.vue';
 import ParticipantSlideshow from '@/components/ParticipantSlideshow.vue';
 import SlideLink from '@/components/SlideLink.vue'
 import LivePolling from '@/components/LivePolling.vue';
+import { collectAllExistingTags, existingTags } from '@/globals/tags';
+import { addTagTo } from '@/generics/addTagToItem';
+import { removeTagFromItem } from '@/generics/removeTagFromItem';
 
 
 
@@ -312,6 +315,7 @@ const handleMessage = async (data) => {
         }
         removeSlideFromScenesById(data.slideid)
         removeLiveSlideById(data.slideid)
+        updateDataForMonitors()
       }
       if (data.command === 'delete_participant') {
         participants.value = participants.value.filter(p => p.id !== data.participantid);
@@ -325,6 +329,12 @@ const handleMessage = async (data) => {
         } else {
           removeLiveSlide(data.slide_index)
         }
+      } else if (data.command === 'remove_tag_from_slide') {
+        removeTagFromItem(slides, data.slideid, data.tag)
+        existingTags.value = collectAllExistingTags()
+      } else if (data.command === 'remove_tag_from_scene') {
+        removeTagFromItem(scenes, data.sceneid, data.tag)
+        existingTags.value = collectAllExistingTags()
       }
     }
 
@@ -335,7 +345,13 @@ const handleMessage = async (data) => {
         updateSlideByID(data.slideid)
       } else if (data.command === 'add_participant') {
         updateParticipantsByID(data.participantid)
-      }     
+      } else if (data.command === 'add_tag_to_scene') {
+        addTagTo(scenes, data.sceneid, data.tag)
+        addTag(data.tag)
+      } else if (data.command === 'add_tag_to_slide') {
+        addTagTo(slides, data.slideid, data.tag)
+        addTag(data.tag)
+      }
     }
 
     if (data.event_type === 'request' || data.message) {
@@ -440,13 +456,19 @@ function updateDataForParticipants() {
   }
 }
 
-
 function updateState(data) {
   settingsFromJSON(data)
   livePresentationState.value.active = data.presentation.livePresentationActive
   livePresentationState.value.presentation = data.presentation.livePresentation
   if (livePresentationState.value.active) {
     startPresentation(data.presentation.livePresentation, data.presentation.current_scene)
+  }
+}
+
+function addTag(tagToAdd: string) {
+  const tagIndex = existingTags.value.findIndex(tag => tag.toLowerCase() === tagToAdd.toLowerCase());
+  if (tagIndex === -1) {
+    existingTags.value.push(tagToAdd);
   }
 }
 
@@ -475,7 +497,6 @@ function handleLiveparticipants() {
 watch(() => currentView.value, (newView, oldView) => {
   if (oldView === dashboardViews.slidecreate) currentSlide.value = null
 })
-
 </script>
 
 <template>
