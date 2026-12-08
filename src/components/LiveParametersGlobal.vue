@@ -14,10 +14,11 @@ import { useToast } from 'primevue/usetoast'
 import { type ParameterChange } from '@/services/parameterstore_service'
 import parameterStore from '@/services/parameterstore_service'
 import { slideParameters, fetchSlideParameters } from '@/globals/slide_parameters';
-import { globalParameters, fetchGlobalParameter, getGlobalParametersAsJSON } from '@/globals/global_parameters';
-import { participants, fetchParticipants } from '@/globals/participants';
+import { globalParameters, fetchGlobalParameters, getGlobalParametersAsJSON } from '@/globals/global_parameters';
+import { participants } from '@/globals/participants';
 import { updateGlobalParameter, deleteGlobalParameter, deleteGlobalParameters, saveGlobalParameter, LANGUAGE_PARAMETER_NAME, type GlobalParameter } from '@/services/global_parameter_service'
 import { useItemDeletion } from '@/generics/deleteItem'
+import { sendModeratorMessage } from '@/services/moderator_service';
 
 const { onConfirmDeleteItem } = useItemDeletion();
 const { t } = useI18n();
@@ -28,7 +29,7 @@ const parameterChanges = ref<ParameterChange[]>([])
 
 // The automatically mirrored language parameter is not edited/displayed here
 const visibleGlobalParameters = computed(() =>
-  globalParameters.value.filter(p => p.name !== LANGUAGE_PARAMETER_NAME)
+    globalParameters.value.filter(p => p.name !== LANGUAGE_PARAMETER_NAME)
 )
 const addParameterActive = ref<Boolean>(false)
 const parameterName = ref<string>("");
@@ -77,15 +78,12 @@ const currentGlobalParameter = ref<GlobalParameter | null>(null);
 const editingRows = ref<GlobalParameter[]>([]);
 
 onMounted(async () => {
-    fetchGlobalParameter()
-    fetchParticipants()
     await fetchSlideParameters()
     const stop = parameterStore.subscribe((c) => parameterChanges.value.push(c))
     onUnmounted(() => {
         stop()
     })
     slideParameterArray.value = slideParameters.value.map((p) => ({ label: p.name + " of type " + p.type + " on section " + p.slide_seciton, value: p.id ? p.id : -1 })).sort((x, y) => x.label.localeCompare(y.label))
-    console.log(globalParameters.value)
 })
 
 function onRowEditSaveParameter(event: any) {
@@ -120,6 +118,11 @@ function onChangeActive(active_clicked: boolean, glob: GlobalParameter) {
         currentGlobalParameter.value.active = active_clicked
 
         updateGlobalParameter(currentGlobalParameter.value.id!, currentGlobalParameter.value)
+        sendModeratorMessage({
+            'event_type': 'update',
+            'command': 'update_global_parameters',
+            'global_parameters': getGlobalParametersAsJSON()
+        })
     }
 }
 
@@ -127,10 +130,10 @@ function onSaveParameter() {
     addParameterActive.value = false
 
     let my_current_value = ""
-    if (selectedParameterType.value === 'Number') my_current_value = "0" 
-    if (selectedParameterType.value === 'Boolean') my_current_value = "0" 
-    if (selectedParameterType.value === 'Selection') my_current_value = parameterSelectionValueOptions.value[0] 
-    if (selectedParameterType.value === 'Participants') my_current_value = participantBauValue.value 
+    if (selectedParameterType.value === 'Number') my_current_value = "0"
+    if (selectedParameterType.value === 'Boolean') my_current_value = "0"
+    if (selectedParameterType.value === 'Selection') my_current_value = parameterSelectionValueOptions.value[0]
+    if (selectedParameterType.value === 'Participants') my_current_value = participantBauValue.value
 
     currentGlobalParameter.value = {
         id: currentGlobalParameter.value?.id ?? undefined,
@@ -147,12 +150,10 @@ function onSaveParameter() {
         active: true
     } as GlobalParameter;
 
-    console.log(currentGlobalParameter.value)
-
     if (currentGlobalParameter.value.id) {
         updateGlobalParameter(currentGlobalParameter.value.id, currentGlobalParameter.value).then(_response => {
             toast.add({ severity: 'success', summary: 'Success', detail: 'Global paramter saved successfully', life: 3000 })
-            fetchGlobalParameter()
+            fetchGlobalParameters()
         }).catch(error => {
             console.error("Error saving scene:", error);
             toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to save global paramter', life: 3000 })
@@ -160,7 +161,7 @@ function onSaveParameter() {
     } else {
         saveGlobalParameter(currentGlobalParameter.value).then(_response => {
             toast.add({ severity: 'success', summary: 'Success', detail: 'Global paramter saved successfully', life: 3000 })
-            fetchGlobalParameter()
+            fetchGlobalParameters()
         }).catch(error => {
             console.error("Error saving scene:", error);
             toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to save global paramter', life: 3000 })
@@ -242,7 +243,11 @@ function onDeleteParameterValueOption(item) {
 
 function globalParameterChange(glob: GlobalParameter) {
     updateGlobalParameter(glob.id!, glob)
-    console.log("getGlobalParametersAsJSON: ",getGlobalParametersAsJSON())
+    sendModeratorMessage({
+        'event_type': 'update',
+        'command': 'update_global_parameters',
+        'global_parameters': getGlobalParametersAsJSON()
+    })
     // and here: send update message to all slides.
 }
 </script>
@@ -317,9 +322,10 @@ function globalParameterChange(glob: GlobalParameter) {
                     </div>
                 </div>
 
-                <DataTable v-if="visibleGlobalParameters.length > 0" :value="visibleGlobalParameters" dataKey="id" editMode="row"
-                    @row-edit-save="onRowEditSaveParameter" scrollable scrollHeight="flex" responsiveLayout="scroll"
-                    v-model:editingRows="editingRows" tableStyle="width: 100%; table-layout: auto;">
+                <DataTable v-if="visibleGlobalParameters.length > 0" :value="visibleGlobalParameters" dataKey="id"
+                    editMode="row" @row-edit-save="onRowEditSaveParameter" scrollable scrollHeight="flex"
+                    responsiveLayout="scroll" v-model:editingRows="editingRows"
+                    tableStyle="width: 100%; table-layout: auto;">
 
                     <Column field="active" header="Enabled" style="text-align: left; width: 1%; white-space: nowrap">
                         <template #body="slotProps">
@@ -358,8 +364,12 @@ function globalParameterChange(glob: GlobalParameter) {
                                 <Checkbox v-model="slotProps.data.current_value" :disabled="!slotProps.data.active"
                                     binary trueValue="1" falseValue="0"
                                     @change="globalParameterChange(slotProps.data)" />
-                                <span v-if="slotProps.data.active" class="form-label" style="font-weight: 600;  margin-left: 8px;"> {{ slotProps.data.current_value == "0" ? "false" : "true" }} </span>
-                                <span v-else class="form-label" style="font-weight: 600; user-select: none; color: #94a3b8;  margin-left: 8px;"> {{ slotProps.data.current_value == "0" ? "false" : "true" }} </span>
+                                <span v-if="slotProps.data.active" class="form-label"
+                                    style="font-weight: 600;  margin-left: 8px;"> {{ slotProps.data.current_value == "0"
+                                        ? "false" : "true" }} </span>
+                                <span v-else class="form-label"
+                                    style="font-weight: 600; user-select: none; color: #94a3b8;  margin-left: 8px;"> {{
+                                        slotProps.data.current_value == "0" ? "false" : "true" }} </span>
                             </div>
                             <span v-else>Unsupported input type</span>
                         </template>

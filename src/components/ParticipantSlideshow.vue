@@ -21,7 +21,7 @@ import '@/assets/main.css'
 import { slides, selectedSlideInParticipantSlideshow } from '@/globals/slides';
 import { dialogService } from '@/services/dialog_service';
 import { participants } from '@/globals/participants';
-import { updateLiveParticipantsSlideshow } from '@/globals/live_participant_slideshows';
+import { updateLiveParticipantsSlideshows } from '@/globals/live_participant_slideshows';
 import { useItemDeletion } from '@/generics/deleteItem'
 import { selectedTagsInParticipantSlideshow } from '@/globals/tags'
 import { filterLogicParticipantSlideshow, filtersParticipantSlideshow } from '@/globals/filters';
@@ -145,7 +145,7 @@ function onAddSlideshow() {
     });
 }
 
-const onPlaySlideshow = async (slideshow: Slideshow) => {
+async function onPlaySlideshow(slideshow: Slideshow) {
     const slideshowId = slideshow.id;
     if (slideshowId === undefined) {
         console.error("Error starting slideshow: no valid slideshow id");
@@ -158,8 +158,8 @@ const onPlaySlideshow = async (slideshow: Slideshow) => {
     if (selected) {
         for (const participant of selected) {
             console.log(`Starting slideshow for participant seat: ${participant.id}`);
-            await startSlideshow(slideshow, participant.id);
-            updateLiveParticipantsSlideshow({
+            startSlideshow(slideshow, participant.id);
+            updateLiveParticipantsSlideshows({
                 participant_seat: participant.id,
                 slideshow_id: slideshow.id,
                 current_slide_index: 0

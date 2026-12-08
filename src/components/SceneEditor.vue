@@ -12,7 +12,7 @@ import type { Slide } from '@/services/slide_service'
 import type { Scene } from '@/services/scene_service';
 import { scenes } from '@/globals/scenes';
 import { settings } from '@/globals/settings'
-import { storeScene, updateScene } from '@/services/scene_service';
+import { createScene, updateScene } from '@/services/scene_service';
 import '@/assets/main.css'
 import { useItemUpdate } from '@/generics/updateItem'
 import { useItemSave } from '@/generics/saveItem'
@@ -117,7 +117,7 @@ async function saveScene() {
         slides: validSlidesWithPositions
     };
 
-    const saved = await onSaveItem("scene", storeScene, scene_)
+    const saved = await onSaveItem("scene", createScene, scene_)
     if (saved) {
         sendModeratorMessage({
             event_type: "add",

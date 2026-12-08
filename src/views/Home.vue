@@ -4,7 +4,7 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Checkbox from 'primevue/checkbox'
 
-import { ref, onMounted, computed, onBeforeMount, onUnmounted } from 'vue'
+import { ref, onMounted, onBeforeMount, onUnmounted } from 'vue'
 import router from '@/router'
 import { useI18n } from 'vue-i18n';
 import { settings, settingsFromJSON } from '@/globals/settings'
@@ -19,6 +19,8 @@ import { useSessionStorage } from '@vueuse/core'
 import { useWebsocketService } from '@/services/websocket_service'
 import { API_BASE_URL } from '@/config'
 import { updateStateForModerator, updateStateForHome } from '@/globals/global_state';
+import { liveParticipantsSlideshowsFromJSON } from '@/globals/live_participant_slideshows'
+import { setGlobalParametersFromJSON } from '@/globals/global_parameters'
 
 
 const { t } = useI18n();
@@ -78,10 +80,16 @@ const handleMessage = async (data) => {
     if (data.event_type === 'update' || data.message) {
       if (data.command === 'update_home_state') {
         settingsFromJSON(data)
+        liveParticipantsSlideshowsFromJSON(data)
       }
       if (data.command === 'update_participant') {
         updateParticipantsByID(data.participantid)
       }
+      /*
+      if (data.command === 'update_global_parameters') {
+        setGlobalParametersFromJSON(data)
+      }
+      */
     }
     if (data.event_type === 'request' || data.message) {
       if (data.command === 'request_from_moderator') {
@@ -151,6 +159,19 @@ function logout() {
   router.push('/home')
 }
 
+const openParticipantInFullscreen = async (seat) => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch (err) {
+    console.warn('Fullscreen could not have been started:', err);
+  }
+
+  router.push('/participant/' + seat)
+};
+
+
 </script>
 
 <template>
@@ -217,7 +238,7 @@ function logout() {
       <p style="text-align: center;">{{ t('participant.who_are_you') }}</p>
       <div class="participant-select-container">
         <div v-for="participant in seatedParticipants" :key="participant.seat" class="participant-option"
-          @click="router.push('/participant/' + participant.seat)">
+          @click="openParticipantInFullscreen(participant.seat)">
           <img :src="avatarUri(participant.name)" width="88" height="88" />
           <span>{{ participant.name }}</span>
         </div>

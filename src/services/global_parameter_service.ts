@@ -18,8 +18,11 @@ export interface GlobalParameter {
 }
 
 export const getGlobalParameters = async () => await api.get("/globalparameters/");
-export const saveGlobalParameter = (globalparameter: Omit<GlobalParameter, "id">) =>
-  api.post("/globalparameters/", { ...globalparameter });
+export const saveGlobalParameter = async (globalparameter: Omit<GlobalParameter, "id">) => {
+  const response = await api.post<{ id: number; }>("/globalparameters/", { ...globalparameter });
+  return response.data;
+}
+
 
 export const deleteGlobalParameter = (id: number) => api.delete(`/globalparameters/${id}/`);
 export const deleteGlobalParameters = async () => await api.delete("/globalparameters/");
@@ -43,7 +46,6 @@ export const updateGlobalParameter = async (id: number, globpar: Partial<GlobalP
 }
 
 // --- Language sync: mirror the settings language into the parameter store ---
-
 export const LANGUAGE_PARAMETER_NAME = 'language';
 
 /**

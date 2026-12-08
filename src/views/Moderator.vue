@@ -13,7 +13,7 @@ import type { Slide } from "@/services/slide_service"
 import type { Scene } from "@/services/scene_service"
 import { presentations } from '@/globals/presentations';
 import { settings, settingsFromJSON } from '@/globals/settings'
-import { updateLiveParticipantsSlideshow, liveParticipantsSlideshow } from '@/globals/live_participant_slideshows';
+import { updateLiveParticipantsSlideshows, liveParticipantsSlideshows, updateSlideInLiveParticipantsSlideshows, liveParticipantsSlideshowsFromJSON } from '@/globals/live_participant_slideshows';
 import { startSlideshow } from "@/services/slideshow_service";
 import { updateParticipantParameters } from '@/globals/participant_parameters';
 import { liveSlidesActive, useWhatYouSeeOnMonitors, livePresentationState, updateLiveSlideById, currentPresentation } from '@/globals/live_presentation';
@@ -28,7 +28,7 @@ import { slideshows } from '@/globals/slideshows';
 import { useParameterStore } from '@/services/parameterstore_service';
 import { API_BASE_URL } from '@/config'
 import { scenes, updateSceneByID, selectedSceneInSceneManager, selectedSceneInSceneShowEditor, removeSlideFromScenesById, getSceneById } from '@/globals/scenes'
-import { slides, updateSlideByID, selectedSlideInSlideManager, selectedSlideInLiveSlides, selectedSlideInSceneEditor, selectedSlideInParticipantSlideshow } from '@/globals/slides'
+import { slides, updateSlideByID, selectedSlideInSlideManager, selectedSlideInLiveSlides, selectedSlideInSceneEditor, selectedSlideInParticipantSlideshow, getSlideById } from '@/globals/slides'
 import { participants, seatedParticipants, updateParticipantsByID } from '@/globals/participants'
 import { updateStateForModerator, updateStateForHome, stateAsJSON } from '@/globals/global_state';
 import '@/assets/main.css'
@@ -52,6 +52,7 @@ import LivePolling from '@/components/LivePolling.vue';
 import { collectAllExistingTags, existingTags } from '@/globals/tags';
 import { addTagTo } from '@/generics/addTagToItem';
 import { removeTagFromItem } from '@/generics/removeTagFromItem';
+import { setGlobalParametersFromJSON } from '@/globals/global_parameters';
 
 
 
@@ -247,7 +248,7 @@ const handleMessage = async (data) => {
 
     if (data.event_type === 'update' || data.message) {
       if (data.command === 'update_participant_slideshow') {
-        updateLiveParticipantsSlideshow({
+        updateLiveParticipantsSlideshows({
           participant_seat: Number(data.sender),
           slideshow_id: data.slideshow_id,
           current_slide_index: data.current_slide_index
@@ -271,6 +272,7 @@ const handleMessage = async (data) => {
       if (data.command === 'update_slide') {
         await updateSlideByID(data.slideid)
         updateLiveSlideById(data.slideid)
+        updateSlideInLiveParticipantsSlideshows(getSlideById(data.slideid))
       }
       if (data.command === 'update_sceneshow') {
         gotoScene(data.scene)
@@ -286,6 +288,9 @@ const handleMessage = async (data) => {
       }
       if (data.command === 'update_participant') {
         updateParticipantsByID(data.participantid)
+      }
+      if (data.command === 'update_global_parameters') {
+        setGlobalParametersFromJSON(data)
       }
     }
 
@@ -436,7 +441,7 @@ function updateDataForMonitors() {
 
 function updateDataForParticipant(participantseat: string) {
   //console.log(liveParticipantsSlideshow.value)
-  const filteredResult = liveParticipantsSlideshow.value.find((p) => p.participant_seat === Number(participantseat));
+  const filteredResult = liveParticipantsSlideshows.value.find((p) => p.participant_seat === Number(participantseat));
   if (filteredResult) {
     const slideshow = slideshows.value.find((s) => s.id === filteredResult.slideshow_id);
     if (slideshow) {
@@ -460,6 +465,7 @@ function updateDataForParticipants() {
 
 function updateState(data) {
   settingsFromJSON(data)
+  liveParticipantsSlideshowsFromJSON(data)
   livePresentationState.value.active = data.presentation.livePresentationActive
   livePresentationState.value.presentation = data.presentation.livePresentation
   if (livePresentationState.value.active) {

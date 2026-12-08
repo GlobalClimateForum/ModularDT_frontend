@@ -470,9 +470,8 @@ async function confirmedUpdateSlide(id: number) {
         })
         
         currentSlide.value.sections = slideSections.value
-        // Is this necessary?
-        // applySavedSlide(currentSlide.value)
 
+        // we send the updated slide directly to the monitor (and not via the moderator) because of efficiency
         updateSlideOnAllMonitors(currentSlide.value)
         updateSlideViews(currentSlide.value)
         edited.value = false
@@ -491,9 +490,8 @@ async function storeSlide() {
         })
 
         currentSlide.value.sections = slideSections.value
-        // Is this necessary?
-        //applySavedSlide(currentSlide.value)
 
+        // we send the updated slide directly to the monitor (and not via the moderator) because of efficiency
         updateSlideOnAllMonitors(currentSlide.value)
         updateSlideViews(currentSlide.value)
         edited.value = false

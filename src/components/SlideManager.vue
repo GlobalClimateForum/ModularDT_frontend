@@ -25,6 +25,7 @@ import '@/assets/main.css'
 import SlideView from '@/components/SlideView.vue';
 import TagView from '@/components/TagView.vue';
 import GenericSearch from '@/components/GenericSearch.vue';
+import Test from '@/test.vue';
 
 
 const { onConfirmDeleteItem } = useItemDeletion();
@@ -176,6 +177,7 @@ function onTagAdded(addedTag: string) {
                 </Column>
 
                 <template #header>
+                    <!-- <Button  label="Test" /> -->
                     <GenericSearch ref="searchComponent" v-model:selectedTags="selectedTagsInSlideManager"
                         v-model:filterLogic="filterLogicSlideManager" v-model:filters="filtersSlideManager" />
                 </template>

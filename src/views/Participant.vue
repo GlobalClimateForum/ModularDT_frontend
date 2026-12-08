@@ -10,11 +10,10 @@ import { useWebsocketService } from '@/services/websocket_service'
 import '@/assets/main.css'
 import { API_BASE_URL } from '@/config'
 import { participants, updateParticipantsByID } from '@/globals/participants'
-import { getParticipants, type Participant } from '@/services/participant_service'
+import { type Participant } from '@/services/participant_service'
 import type { Slide } from "@/services/slide_service"
 import { sendModeratorMessage } from "@/services/moderator_service";
 import { backgroundSlideParticipant } from '@/globals/background';
-import { slides, fetchSlides } from '@/globals/slides'
 // components
 import SlideView from '@/components/SlideView.vue'
 import SlideLink from '@/components/SlideLink.vue'
@@ -101,7 +100,7 @@ function updateSettings(data) {
   settingsFromJSON(data)
 }
 
- const handleMessage = async (data) => {
+const handleMessage = async (data) => {
   console.log("got message: ", data)
   try {
     if (data.event_type === 'start_slideshow' || data.message) {
@@ -113,19 +112,19 @@ function updateSettings(data) {
         mySlideshowId = data.slideshow_id
       }
     }
-    if (data.event_type === 'stop_slideshow' || data.message) {
-      slideshowActive.value = false
-      myCurrentSlide.value = null
-      currentSlideIndex = -1
-      mySlideshowId = -1
+    if (data.event_type === 'stop' || data.message) {
+      if (data.command === 'stop_slideshow') {
+        slideshowActive.value = false
+        myCurrentSlide.value = null
+        currentSlideIndex = -1
+        mySlideshowId = -1
+      }
     }
     if (data.event_type === 'update' || data.message) {
-      if (data.event_type === 'update-settings' || data.message) {
+      if (data.command === 'update_settings') {
         updateSettings(data)
       }
-
       if (data.command === 'update_participant') {
-        console.log("myParticipant: ", myParticipant.value)
         await updateParticipantsByID(data.participantid)
         if (!activeParticipant.value) {
           slideshowActive.value = false
@@ -133,8 +132,9 @@ function updateSettings(data) {
           currentSlideIndex = -1
           mySlideshowId = -1
         }
-        console.log("myParticipant: ", myParticipant.value)
-        console.log("activeParticipant: ", activeParticipant.value)
+      }
+      if (data.command === 'update_slide') {
+        updateSlide(data.slide as Slide)
       }
     }
   } catch (e) {
@@ -142,33 +142,46 @@ function updateSettings(data) {
   }
 }
 
-const nextSlide = () => {
-  if ((mySlideshow.value) && (currentSlideIndex < mySlideshow.value.length - 1)) {
-    currentSlideIndex++
-    myCurrentSlide.value = mySlideshow.value[currentSlideIndex]
-    sendModeratorMessage({
-      event_type: "update",
-      command: "update_participant_slideshow",
-      sender: `${currentId.value}`,
-      slideshow_id: mySlideshowId,
-      current_slide_index: currentSlideIndex
-    })
+function updateSlide(slide: Slide) {
+  if (!mySlideshow.value) { return }
+  const slideIndex = mySlideshow.value.findIndex(s => s.id === slide.id);
+  if (slideIndex !== -1) {
+    mySlideshow.value[slideIndex] = slide;
+    if (slideIndex === currentSlideIndex) {
+      myCurrentSlide.value = mySlideshow.value[currentSlideIndex];
+    }
   }
-};
+}
 
-const previousSlide = () => {
-  if ((mySlideshow.value) && (currentSlideIndex > 0)) {
-    currentSlideIndex--
-    myCurrentSlide.value = mySlideshow.value[currentSlideIndex]
+function nextSlide() {
+  if ((mySlideshow.value) && (currentSlideIndex < mySlideshow.value.length - 1)) {
+    currentSlideIndex++;
+    myCurrentSlide.value = mySlideshow.value[currentSlideIndex];
     sendModeratorMessage({
       event_type: "update",
       command: "update_participant_slideshow",
       sender: `${currentId.value}`,
       slideshow_id: mySlideshowId,
       current_slide_index: currentSlideIndex
-    })
+    });
   }
-};
+}
+
+function previousSlide() {
+  if ((mySlideshow.value) && (currentSlideIndex > 0)) {
+    currentSlideIndex--;
+    myCurrentSlide.value = mySlideshow.value[currentSlideIndex];
+    sendModeratorMessage({
+      event_type: "update",
+      command: "update_participant_slideshow",
+      sender: `${currentId.value}`,
+      slideshow_id: mySlideshowId,
+      current_slide_index: currentSlideIndex
+    });
+  }
+}
+
+
 
 // 1. keyboard-control
 const handleKeyDown = (event: KeyboardEvent) => {
