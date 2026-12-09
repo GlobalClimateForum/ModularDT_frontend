@@ -12,25 +12,12 @@ import { useI18n } from 'vue-i18n';
 import type { Slide } from "@/services/slide_service"
 import type { Scene } from "@/services/scene_service"
 import { presentations } from '@/globals/presentations';
-import { settings, settingsFromJSON } from '@/globals/settings'
-import { updateLiveParticipantsSlideshows, liveParticipantsSlideshows, updateSlideInLiveParticipantsSlideshows, liveParticipantsSlideshowsFromJSON } from '@/globals/live_participant_slideshows';
-import { startSlideshow } from "@/services/slideshow_service";
-import { updateParticipantParameters } from '@/globals/participant_parameters';
-import { liveSlidesActive, useWhatYouSeeOnMonitors, livePresentationState, updateLiveSlideById, currentPresentation } from '@/globals/live_presentation';
-import { gotoScene, startPresentation, stopPresentation, removeLiveSlideById } from '@/globals/live_presentation';
-import { putLiveSlide, removeLiveSlide, removeAllLiveSlides } from '@/globals/live_presentation';
+import { useWhatYouSeeOnMonitors, livePresentationState } from '@/globals/live_presentation';
 import { useWebsocketService } from '@/services/websocket_service'
-import { sendMonitorMessage, sendMonitorsMessage } from "@/services/monitor_service"
-import { sendParticipantsMessage } from "@/services/participant_service";
 import { sendModeratorMessage } from '@/services/moderator_service'
 import { sendHomeMessage } from '@/services/home_service'
-import { slideshows } from '@/globals/slideshows';
 import { useParameterStore } from '@/services/parameterstore_service';
 import { API_BASE_URL } from '@/config'
-import { scenes, updateSceneByID, selectedSceneInSceneManager, selectedSceneInSceneShowEditor, removeSlideFromScenesById, getSceneById } from '@/globals/scenes'
-import { slides, updateSlideByID, selectedSlideInSlideManager, selectedSlideInLiveSlides, selectedSlideInSceneEditor, selectedSlideInParticipantSlideshow, getSlideById } from '@/globals/slides'
-import { participants, seatedParticipants, updateParticipantsByID } from '@/globals/participants'
-import { updateStateForModerator, updateStateForHome, stateAsJSON } from '@/globals/global_state';
 import '@/assets/main.css'
 // components
 import SlideManager from '@/components/SlideManager.vue';
@@ -49,11 +36,7 @@ import LiveParameters from '@/components/LiveParameters.vue';
 import ParticipantSlideshow from '@/components/ParticipantSlideshow.vue';
 import SlideLink from '@/components/SlideLink.vue'
 import LivePolling from '@/components/LivePolling.vue';
-import { collectAllExistingTags, existingTags } from '@/globals/tags';
-import { addTagTo } from '@/generics/addTagToItem';
-import { removeTagFromItem } from '@/generics/removeTagFromItem';
-import { setGlobalParametersFromJSON } from '@/globals/global_parameters';
-
+import { handleMessage } from '@/services/messaging_service';
 
 
 const { t } = useI18n();
@@ -67,11 +50,11 @@ const socketUrl = wsUrlMonitor + ``
 
 const paramStore = useParameterStore()
 
-const currentDashboard = ref<'slides' | 'slidecreate' | 'liveslides' | 'scenes' | 'scenecreate' | 'sceneshow' | 'live' | 'scenecreate' | 'globalsettings' | 'participants' | 'participants_slides' | 'live_participants' | 'parameterchanges' | 'live_parameters' | 'live_polling'>('slides');
+const currentDashboard = ref<'slides' | 'slidecreate' | 'liveslides' | 'scenes' | 'scenecreate' | 'sceneshow' | 'live' | 'globalsettings' | 'participants' | 'participants_slides' | 'live_participants' | 'live_parameters' | 'live_polling'>('slides');
 const currentSlide = ref<Slide | null>(null);
 const currentScene = ref<Scene | null>(null);
 
-const moderator_client_id = Math.random().toString(36).substring(2, 16)
+const moderatorClientId = Math.random().toString(36).substring(2, 16)
 
 const dashboardViews = {
   slides: SlideManager,
@@ -212,20 +195,27 @@ const items = computed(() => [
   },
 ]);
 
+const onMessage = (data: unknown) => {
+  handleMessage(data, moderatorClientId, undefined)
+}
+
 onBeforeMount(() => {
   wsService.connect(channelId, socketUrl)
-  wsService.on(channelId, 'message', handleMessage)
+  wsService.on(channelId, 'message', onMessage)
   // request current moderator state from other clients
   sendModeratorMessage({
     'event_type': 'request',
     'command': 'request_from_moderator',
-    'moderator_client_id': moderator_client_id
+    'moderator_client_id': moderatorClientId
+  })
+  sendModeratorMessage({
+    'event_type': 'start',
+    'command': 'start_moderator'
   })
   sendHomeMessage({
     'event_type': 'request',
     'command': 'request_from_moderator'
   })
-  updateDataForMonitors();
 })
 
 onMounted(() => {
@@ -234,167 +224,11 @@ onMounted(() => {
 
 // important: close the socket when the component is unmounted to avoid memory leaks
 onUnmounted(() => {
-  wsService.off(channelId, 'message', handleMessage)
+  wsService.off(channelId, 'message', onMessage)
   wsService.disconnect(channelId)
 })
 
-const handleMessage = async (data) => {
-  console.log("message: ", data)
-  try {
 
-    /*if (data.event_type === 'update_participant_parameter' || data.message) {
-      updateParticipantParameters(data.parameter_name, data.participant, data.value)
-    }*/
-
-    if (data.event_type === 'update' || data.message) {
-      if (data.command === 'update_participant_slideshow') {
-        updateLiveParticipantsSlideshows({
-          participant_seat: Number(data.sender),
-          slideshow_id: data.slideshow_id,
-          current_slide_index: data.current_slide_index
-        });
-      }
-      if (data.command === 'update_participant_parameter') {
-        updateParticipantParameters(data.parameter_name, data.participant, data.value)
-      }
-      if (data.command === 'update_moderator_state') {
-        updateState(data)
-      }
-      if (data.command === 'update_scene') {
-        await updateSceneByID(data.sceneid)
-        if (selectedSceneInSceneManager.value?.id === data.sceneid) {
-          selectedSceneInSceneManager.value = getSceneById(data.sceneid) ?? null
-        }
-        if (selectedSceneInSceneShowEditor.value?.id === data.sceneid) {
-          selectedSceneInSceneShowEditor.value = getSceneById(data.sceneid) ?? null
-        }
-      }
-      if (data.command === 'update_slide') {
-        await updateSlideByID(data.slideid)
-        updateLiveSlideById(data.slideid)
-        updateSlideInLiveParticipantsSlideshows(getSlideById(data.slideid))
-      }
-      if (data.command === 'update_sceneshow') {
-        gotoScene(data.scene)
-      }
-      if (data.command === 'update_liveslides') {
-        putLiveSlide(data.monitorid, data.slide)
-      }
-      if (data.command === 'update_settings') {
-        settingsFromJSON(data)
-        updateDataForMonitors()
-        updateDataForParticipants()
-        updateStateForHome()
-      }
-      if (data.command === 'update_participant') {
-        updateParticipantsByID(data.participantid)
-      }
-      if (data.command === 'update_global_parameters') {
-        setGlobalParametersFromJSON(data)
-      }
-    }
-
-    if (data.event_type === 'delete' || data.message) {
-      if (data.command === 'delete_scene') {
-        scenes.value = scenes.value.filter(s => s.id !== data.sceneid);
-        if (selectedSceneInSceneManager.value?.id === data.sceneid) {
-          selectedSceneInSceneManager.value = null;
-        }
-        if (selectedSceneInSceneShowEditor.value?.id === data.sceneid) {
-          selectedSceneInSceneShowEditor.value = null;
-        }
-        existingTags.value = collectAllExistingTags()
-      }
-      if (data.command === 'delete_slide') {
-        slides.value = slides.value.filter(s => s.id !== data.slideid);
-        if (selectedSlideInSlideManager.value?.id === data.slideid) {
-          selectedSlideInSlideManager.value = null;
-        }
-        if (selectedSlideInLiveSlides.value?.id === data.slideid) {
-          selectedSlideInLiveSlides.value = null;
-        }
-        if (selectedSlideInSceneEditor.value?.id === data.slideid) {
-          selectedSlideInSceneEditor.value = null;
-        }
-        if (selectedSlideInParticipantSlideshow.value?.id === data.slideid) {
-          selectedSlideInParticipantSlideshow.value = null;
-        }
-        removeSlideFromScenesById(data.slideid)
-        removeLiveSlideById(data.slideid)
-        updateDataForMonitors()
-        existingTags.value = collectAllExistingTags()
-      }
-      if (data.command === 'delete_participant') {
-        participants.value = participants.value.filter(p => p.id !== data.participantid);
-      }
-    }
-
-    if (data.event_type === 'remove' || data.message) {
-      if (data.command === 'remove_liveslide') {
-        if (data.slide_index === 'all') {
-          removeAllLiveSlides()
-        } else {
-          removeLiveSlide(data.slide_index)
-        }
-      } else if (data.command === 'remove_tag_from_slide') {
-        removeTagFromItem(slides, data.slideid, data.tag)
-        existingTags.value = collectAllExistingTags()
-      } else if (data.command === 'remove_tag_from_scene') {
-        removeTagFromItem(scenes, data.sceneid, data.tag)
-        existingTags.value = collectAllExistingTags()
-      }
-    }
-
-    if (data.event_type === 'add' || data.message) {
-      if (data.command === 'add_scene') {
-        updateSceneByID(data.sceneid)
-      } else if (data.command === 'add_slide') {
-        updateSlideByID(data.slideid)
-      } else if (data.command === 'add_participant') {
-        updateParticipantsByID(data.participantid)
-      } else if (data.command === 'add_tag_to_scene') {
-        addTagTo(scenes, data.sceneid, data.tag)
-        addTag(data.tag)
-      } else if (data.command === 'add_tag_to_slide') {
-        addTagTo(slides, data.slideid, data.tag)
-        addTag(data.tag)
-      }
-    }
-
-    if (data.event_type === 'request' || data.message) {
-      if (data.command === 'request_from_praticipant') {
-        updateDataForParticipant(data.participantid)
-      }
-      if (data.command === 'request_from_monitor') {
-        updateDataForMonitor(data.monitorid)
-      }
-      if (data.command === 'request_from_moderator') {
-        if (data.moderator_client_id != moderator_client_id) {
-          //console.log("send modertor status from ", moderator_client_id, " to ", data.moderator_client_id)
-          updateStateForModerator()
-        }
-      }
-      if (data.command === 'request_from_home') {
-        updateStateForHome()
-      }
-    }
-
-    if (data.event_type === 'start' || data.message) {
-      if (data.command === 'start_scenceshow') {
-        startPresentation(data.presentationid)
-      }
-    }
-
-    if (data.event_type === 'stop' || data.message) {
-      if (data.command === 'stop_sceneshow') {
-        stopPresentation();
-        livePresentationState.value.current_scene = 1;
-      }
-    }
-  } catch (e) {
-    console.error('Error processing WebSocket message:', e)
-  }
-}
 
 function updateParticipantParameter(parameter_name: string, value: string) {
   // This is a Dummy for the Moderator view. In the slide preview the interactive slides
@@ -411,74 +245,6 @@ function parameterStoreAsJSON() {
 
 provide('parameterStoreAsJSON', parameterStoreAsJSON);
 
-// 
-function updateDataForMonitor(monitorid: string) {
-  sendMonitorMessage(Number(monitorid), {
-    'event_type': 'data_update',
-    'presentation': {
-      'livePresentationActive': livePresentationState.value.active,
-      'liveSlidesActive': liveSlidesActive.value,
-      'slide': whatYouSeeOnMonitors.value[Number(monitorid) - 1]
-    }
-  })
-}
-
-function updateDataForMonitors() {
-  sendMonitorsMessage({
-    'event_type': 'update_settings',
-    'settings': {
-      'number_of_screens': settings.value.number_of_screens,
-      'show_screen_id': settings.value.show_screen_id,
-      'palette': settings.value.palette,
-      'background_monitor_slide': settings.value.background_monitor_slide,
-      'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens
-    }
-  })
-  for (let i = 1; i <= settings.value.number_of_screens; ++i) {
-    updateDataForMonitor(i.toString())
-  }
-}
-
-function updateDataForParticipant(participantseat: string) {
-  //console.log(liveParticipantsSlideshow.value)
-  const filteredResult = liveParticipantsSlideshows.value.find((p) => p.participant_seat === Number(participantseat));
-  if (filteredResult) {
-    const slideshow = slideshows.value.find((s) => s.id === filteredResult.slideshow_id);
-    if (slideshow) {
-      startSlideshow(slideshow, Number(participantseat));
-    }
-  }
-}
-
-function updateDataForParticipants() {
-  sendParticipantsMessage({
-    'event_type': 'update',
-    'command': 'update_settings',
-    ...stateAsJSON()
-  })
-  for (let participant of seatedParticipants.value) {
-    if (participant.seat !== null) {
-      updateDataForParticipant(participant.seat.toString())
-    }
-  }
-}
-
-function updateState(data) {
-  settingsFromJSON(data)
-  liveParticipantsSlideshowsFromJSON(data)
-  livePresentationState.value.active = data.presentation.livePresentationActive
-  livePresentationState.value.presentation = data.presentation.livePresentation
-  if (livePresentationState.value.active) {
-    startPresentation(data.presentation.livePresentation, data.presentation.current_scene)
-  }
-}
-
-function addTag(tagToAdd: string) {
-  const tagIndex = existingTags.value.findIndex(tag => tag.toLowerCase() === tagToAdd.toLowerCase());
-  if (tagIndex === -1) {
-    existingTags.value.push(tagToAdd);
-  }
-}
 
 function handleSlideEdit(slide: Slide) {
   currentSlide.value = slide

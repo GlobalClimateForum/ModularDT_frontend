@@ -7,10 +7,10 @@ import Checkbox from 'primevue/checkbox'
 import { ref, onMounted, onBeforeMount, onUnmounted } from 'vue'
 import router from '@/router'
 import { useI18n } from 'vue-i18n';
-import { settings, settingsFromJSON } from '@/globals/settings'
+import { settings } from '@/globals/settings'
 import { type Event, getEventById } from '@/services/event_service'
 import { authorizeModerator } from '@/services/settings_service' // adjust path
-import { participants, seatedParticipants, updateParticipantsByID } from '@/globals/participants'
+import { seatedParticipants } from '@/globals/participants'
 import { sendModeratorMessage } from '@/services/moderator_service'
 import { sendHomeMessage } from '@/services/home_service'
 import { avatarUri as buildAvatarUri, makeStyle, type StyleName } from '@/services/avatar_service';
@@ -18,10 +18,7 @@ import '@/assets/main.css'
 import { useSessionStorage } from '@vueuse/core'
 import { useWebsocketService } from '@/services/websocket_service'
 import { API_BASE_URL } from '@/config'
-import { updateStateForModerator, updateStateForHome } from '@/globals/global_state';
-import { liveParticipantsSlideshowsFromJSON } from '@/globals/live_participant_slideshows'
-import { setGlobalParametersFromJSON } from '@/globals/global_parameters'
-
+import { handleMessage } from '@/services/messaging_service'
 
 const { t } = useI18n();
 const event = ref<Event | null>(null)
@@ -38,11 +35,15 @@ const socketUrl = wsUrlHome + ``
 
 const pinOk = useSessionStorage('pin_ok', '0')
 
-const home_client_id = Math.random().toString(36).substring(2, 16)
+const homeClientId = Math.random().toString(36).substring(2, 16)
+
+const onMessage = (data: unknown) => {
+  handleMessage(data, undefined, homeClientId)
+}
 
 onBeforeMount(() => {
   wsService.connect(channelId, socketUrl)
-  wsService.on(channelId, 'message', handleMessage)
+  wsService.on(channelId, 'message', onMessage)
   // request current moderator state from other clients
   sendModeratorMessage({
     'event_type': 'request',
@@ -51,7 +52,7 @@ onBeforeMount(() => {
   sendHomeMessage({
     'event_type': 'request',
     'command': 'request_from_home',
-    'home_client_id': home_client_id
+    'home_client_id': homeClientId
   })
 })
 
@@ -70,51 +71,9 @@ onMounted(() => {
 
 // important: close the socket when the component is unmounted to avoid memory leaks
 onUnmounted(() => {
-  wsService.off(channelId, 'message', handleMessage)
+  wsService.off(channelId, 'message', onMessage)
   wsService.disconnect(channelId)
 })
-
-const handleMessage = async (data) => {
-  console.log("message: ", data)
-  try {
-    if (data.event_type === 'update' || data.message) {
-      if (data.command === 'update_home_state') {
-        settingsFromJSON(data)
-        liveParticipantsSlideshowsFromJSON(data)
-      }
-      if (data.command === 'update_participant') {
-        updateParticipantsByID(data.participantid)
-      }
-      /*
-      if (data.command === 'update_global_parameters') {
-        setGlobalParametersFromJSON(data)
-      }
-      */
-    }
-    if (data.event_type === 'request' || data.message) {
-      if (data.command === 'request_from_moderator') {
-        updateStateForModerator()
-      }
-      if (data.command === 'request_from_home') {
-        if (data.home_client_id != home_client_id) {
-          updateStateForHome()
-        }
-      }
-    }
-    if (data.event_type === 'add' || data.message) {
-      if (data.command === 'add_participant') {
-        updateParticipantsByID(data.participantid)
-      }     
-    }
-    if (data.event_type === 'delete' || data.message) {
-      if (data.command === 'delete_participant') {
-        participants.value = participants.value.filter(p => p.id !== data.participantid);
-      }
-    }
-  } catch (e) {
-    console.error('Error processing WebSocket message:', e)
-  }
-}
 
 function avatarUri(seed: string) {
   return buildAvatarUri(makeStyle(settings.value.avatar_style as StyleName), seed);

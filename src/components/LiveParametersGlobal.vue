@@ -177,6 +177,10 @@ function onConfirmedClearParameters() {
         rejectLabel: t('moderator.confirmation-cancel'),
         accept: async () => {
             deleteGlobalParameters();
+            sendModeratorMessage({
+                'event_type': 'delete',
+                'command': 'delete_global_parameters',
+            })
             globalParameters.value = []
             toast.add({ severity: 'success', summary: 'Success', detail: 'Global paramters deleted successfully', life: 3000 })
         }, reject: () => {
@@ -340,7 +344,7 @@ function globalParameterChange(glob: GlobalParameter) {
                         </template>
                         <template #body="slotProps">
                             <span v-if="slotProps.data.active" style="font-weight: 600;">{{ slotProps.data.name
-                                }}</span>
+                            }}</span>
                             <span v-else style="font-weight: 600; user-select: none; color: #94a3b8;">{{
                                 slotProps.data.name }}</span>
                         </template>
