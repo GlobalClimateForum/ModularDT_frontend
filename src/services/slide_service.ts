@@ -1,4 +1,4 @@
-import { api, marpApi } from "./api";
+import { api, marpApi, uploadApi } from "./api";
 import { type Rule } from '@/services/rules_service'
 
 export interface Slide {
@@ -11,6 +11,8 @@ export interface Slide {
     height: number;
     sections?: SlideSection[];
     mode?: string;
+    thumbnail_url?: string | null;
+    thumbnail_updated_at?: string | null;
 }
 
 export interface SectionProperties {
@@ -141,3 +143,12 @@ export const renderSlide = (content: string, width: number, height: number, bgCo
 
 export const validateFilename = (name: string) => api.get(`/slides/filename/${name}/`);
 export const renameSlide = (id: number, name: string) => api.patch(`/slides/filename/${id}/${encodeURIComponent(name)}/`);
+
+export const uploadSlideThumbnail = (slideId: number, blob: Blob, sourceUpdatedAt: string) => {
+    const formData = new FormData();
+    formData.append("thumbnail", blob, `slide-${slideId}.webp`);
+    formData.append('source_updated_at', sourceUpdatedAt);
+    return uploadApi.post(`/slides/${slideId}/thumbnail/`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    });
+}

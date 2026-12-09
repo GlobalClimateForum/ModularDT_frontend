@@ -20,8 +20,8 @@ import { fetchTags } from '@/globals/tags';
 import { registerContentServer } from '@/services/cs_service.ts';
 import DynamicDialog from 'primevue/dynamicdialog';
 import OptionDialog from '@/components/OptionDialog.vue';
+import SlideCapture from '@/components/SlideCapture.vue';
 import { updatePrimaryPalette } from '@primeuix/themes';
-
 import palettes from '@/assets/palettes.json'
 
 // proxy replaces the classic "this" in the setup script
@@ -104,9 +104,11 @@ onMounted(() => {
 onUnmounted(() => {
   // unsubscribe();
 })
+
 </script>
 
 <template>
+  <SlideCapture />
   <Toast position="bottom-right" />
   <RouterView v-if="isSettingsLoaded" :key="$route.path" />
   <div v-else class="loading-screen">

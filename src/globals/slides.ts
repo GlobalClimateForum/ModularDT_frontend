@@ -5,6 +5,8 @@ import { slideSectionDefaults } from './slide_section_defaults';
 
 // globale reactive variables
 export const slides = ref<Slide[]>([]);
+export const slideThumbnails = ref<Map<number, string>>(new Map());
+
 export const selectedSlideInSlideManager = ref<Slide | null>(null);
 export const selectedSlideInSceneManager = ref<Slide | null>(null);
 export const selectedSlideInLiveSlides = ref<Slide | null>(null);

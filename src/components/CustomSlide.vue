@@ -23,6 +23,8 @@ const sharedModuleCache = buildModuleCache()
 // Provide the component to be rendered dynamically to child components
 const dynamicComponent = shallowRef<any>(null)
 
+const capturing = inject('slideCapture', false)
+
 // Define  the updateParticipantParameter function to be injected from the parent component
 /*
 const updateParticipantParameter = inject('updateParticipantParameter', () => { })
@@ -123,7 +125,8 @@ watchEffect((onCleanup) => {
     <div
         :style="{ backgroundColor: 'transparent', width: props.slide.width * props.sectionWidth + 'px', height: props.slide.height + 'px', overflow: 'hidden', position: 'relative' }">
 
-        <iframe v-if="props.section.mode === 'html'" sandbox="allow-scripts"
+        <iframe v-if="props.section.mode === 'html'"
+            :sandbox="capturing ? 'allow-scripts allow-same-origin' : 'allow-scripts'"
             :srcdoc="'<style>html,body{margin:0;padding:0;width:100%;height:100%}</style>' + props.section.content"
             class="section_frame"
             :style="{ width: props.slide.width * props.sectionWidth + 'px', height: props.slide.height + 'px' }">
