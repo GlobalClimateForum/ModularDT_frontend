@@ -23,6 +23,7 @@
     "axios": "^1.17.0",
     "chart.js": "^4.5.1",
     "codemirror": "^6.0.2",
+    "html-to-image": "^1.11.13",
     "maplibre-gl": "^5.24.0",
     "material-icons": "^1.13.14",
     "material-symbols": "^0.45.0",
