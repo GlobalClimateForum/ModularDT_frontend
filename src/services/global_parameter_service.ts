@@ -25,7 +25,7 @@ export const saveGlobalParameter = async (globalparameter: Omit<GlobalParameter,
 
 
 export const deleteGlobalParameter = (id: number) => api.delete(`/globalparameters/${id}/`);
-export const deleteGlobalParameters = async () => await api.delete("/globalparameters/");
+export const deleteGlobalParameters = () => api.delete("/globalparameters/");
 
 export const updateGlobalParameter = async (id: number, globpar: Partial<GlobalParameter>) => {
   

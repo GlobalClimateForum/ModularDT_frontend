@@ -3,7 +3,7 @@ import type { Slide, SlideSection } from '@/services/slide_service';
 import SlideView from '@/components/SlideView.vue';
 
 const props = withDefaults(defineProps<{
-    slide: Slide | null,
+    slide: Slide | null | undefined,
     sections: SlideSection[],
     monitor_id: Number
 }>(), {

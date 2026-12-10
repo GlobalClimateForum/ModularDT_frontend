@@ -3,6 +3,7 @@ import { type GlobalParameter, getGlobalParameters } from "@/services/global_par
 
 // globale reactive variable
 export const globalParameters = ref<GlobalParameter[]>([]);
+export const selectedGlobalParameter = ref<GlobalParameter | null>(null);
 
 // Fetch global parameters from the backend and update the reactive variable
 export function fetchGlobalParameters() {

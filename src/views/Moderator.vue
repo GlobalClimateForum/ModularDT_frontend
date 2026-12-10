@@ -77,7 +77,8 @@ const currentView = computed(() => dashboardViews[currentDashboard.value])
 
 const viewProps = computed(() => {
   switch (currentDashboard.value) {
-    case 'slidecreate': return { slide: currentSlide.value };
+    case 'slidecreate': return { slide: currentSlide.value, moderatorClientId: moderatorClientId };
+    case 'slides': return { moderatorClientId: moderatorClientId };
     case 'scenecreate': return { nMonitors: 4, inp_scene: currentScene.value };
     default: return {};
   }

@@ -19,23 +19,32 @@ import { filterLogicSlideManager, filtersSlideManager, useFilteredSlides } from 
 import { useItemDeletion } from '@/generics/deleteItem'
 import { sendModeratorMessage } from '@/services/moderator_service'
 import type { Slide } from "@/services/slide_service"
-import { existingTags, collectAllExistingTags, selectedTagsInSlideManager } from '@/globals/tags';
+import { selectedTagsInSlideManager } from '@/globals/tags';
 import '@/assets/main.css'
 // components
 import SlideView from '@/components/SlideView.vue';
 import TagView from '@/components/TagView.vue';
 import GenericSearch from '@/components/GenericSearch.vue';
-import Test from '@/test.vue';
+import { slideLocked } from '@/globals/locks';
+
+
+// Define Input Proerties
+const props = defineProps({
+    moderatorClientId: {
+        type: String,
+        default: ""
+    }
+})
+
+const emit = defineEmits<{ 'edit-slide': [slide: Slide, moderatorClientId: String] }>()
 
 
 const { onConfirmDeleteItem } = useItemDeletion();
-//const confirm = useConfirm();
 const { t } = useI18n();
-
 const editingRows = ref<Slide[]>([]);
 const toast = useToast();
-
 const filteredSlides = useFilteredSlides(filtersSlideManager, selectedTagsInSlideManager, filterLogicSlideManager)
+
 
 function onRowEditSaveSlide(event: any) {
     const { id, name } = event.newData
@@ -59,11 +68,13 @@ function onRowEditSaveSlide(event: any) {
         })
     }
 }
-
-const emit = defineEmits<{ 'edit-slide': [slide: Slide] }>()
-
 function onEditSlide(slide: Slide) {
-    emit('edit-slide', { ...slide, sections: slide.sections || [] });
+    console.log("onEditSlide")
+    console.log(slide.id, " - ", slideLocked(slide.id!))
+    if (slideLocked(slide.id!)) {
+    } else {
+        emit('edit-slide', { ...slide, sections: slide.sections || [] }, props.moderatorClientId);
+    }
 }
 
 async function onConfirmDeleteSlide(slide: Slide) {
@@ -123,6 +134,13 @@ function onTagAdded(addedTag: string) {
     }
 }
 
+const isRowDisabled = (data) => slideLocked(data.id)
+
+// Apply built-in PrimeVue disabled styling or a custom class
+const rowClass = (data) => {
+  return [{ 'p-disabled': isRowDisabled(data) }];
+};
+
 </script>
 
 
@@ -133,7 +151,7 @@ function onTagAdded(addedTag: string) {
             <DataTable v-if="filteredSlides.length > 0" dataKey="id" editMode="row" scrollable scrollHeight="flex"
                 :value="filteredSlides" @row-edit-save="onRowEditSaveSlide" responsiveLayout="scroll"
                 class="slide-table" v-model:editingRows="editingRows" v-model:selection="selectedSlideInSlideManager"
-                selectionMode="single">
+                :rowClass="rowClass" selectionMode="single">
 
                 <Column field="name" header="">
                     <template #editor="slotProps">
