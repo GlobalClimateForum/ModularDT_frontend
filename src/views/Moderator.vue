@@ -79,7 +79,9 @@ const viewProps = computed(() => {
   switch (currentDashboard.value) {
     case 'slidecreate': return { slide: currentSlide.value, moderatorClientId: moderatorClientId };
     case 'slides': return { moderatorClientId: moderatorClientId };
-    case 'scenecreate': return { nMonitors: 4, inp_scene: currentScene.value };
+    case 'scenecreate': return { inp_scene: currentScene.value, moderatorClientId: moderatorClientId };
+    case 'scenes': return { moderatorClientId: moderatorClientId };
+    case 'participants_slides': return { moderatorClientId: moderatorClientId };
     default: return {};
   }
 });

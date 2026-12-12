@@ -16,7 +16,7 @@ import { sendMonitorMessage, sendMonitorsMessage } from "./monitor_service";
 import { sendParticipantsMessage } from "./participant_service";
 import { startSlideshow } from "./slideshow_service";
 import type { GlobalParameter } from "./global_parameter_service";
-import { lockSlide, unlockSlide } from "@/globals/locks";
+import { lockScene, lockSlide, lockSlideshow, sceneLocks, unlockScene, unlockSlide, unlockSlideshow } from "@/globals/locks";
 
 
 export async function handleMessage(data, moderatorClientId?: string, homeClientId?: string) {
@@ -209,11 +209,23 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
             if (data.command === 'lock_slide') {
                 lockSlide(data.slide_id, data.locker_id)
             }
+            if (data.command === 'lock_scene') {
+                lockScene(data.scene_id, data.locker_id)
+            }
+            if (data.command === 'lock_slideshow') {
+                lockSlideshow(data.slideshow_id, data.locker_id)
+            }
         }
 
         if (data.event_type === 'unlock' || data.message) {
             if (data.command === 'unlock_slide') {
                 unlockSlide(data.slide_id)
+            }
+            if (data.command === 'unlock_scene') {
+                unlockScene(data.scene_id)
+            }
+            if (data.command === 'unlock_slideshow') {
+                unlockSlideshow(data.slideshow_id)
             }
         }
     } catch (e) {

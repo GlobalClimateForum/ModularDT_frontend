@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vue-stuff
-import { onMounted, ref, nextTick } from 'vue';
+import { onMounted, ref, nextTick, onUnmounted } from 'vue';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import InputText from 'primevue/inputtext';
@@ -28,6 +28,17 @@ import { filterLogicParticipantSlideshow, filtersParticipantSlideshow } from '@/
 // components
 import SlideView from '@/components/SlideView.vue';
 import SlideGallery from '@/components/SlideGallery.vue';
+import { sendModeratorMessage } from '@/services/moderator_service';
+import { slideshowLockedBySomeoneElse } from '@/globals/locks';
+
+
+// Define Input Proerties
+const props = defineProps({
+    moderatorClientId: {
+        type: String,
+        default: ""
+    }
+})
 
 
 interface SelectedSlide {
@@ -44,6 +55,7 @@ const editingRows = ref<Presentation[]>([]);
 const selectedSlideshow = ref<Slideshow | null>(null);
 const slideshowName = ref<string>("");
 const toast = useToast();
+const lockedID = ref<number | null>(null)
 
 const selectedOrder = ref<SelectedSlide[]>([]);
 
@@ -54,12 +66,40 @@ const emit = defineEmits<{
     'liveparticipants': [];
 }>();
 
-function onRowClick(event: any) {
+onUnmounted(() => {
+    if (lockedID.value) {
+        sendModeratorMessage({
+            'event_type': 'unlock',
+            'command': 'unlock_slideshow',
+            'scene_id': lockedID.value,
+            'locker_id': props.moderatorClientId
+        })
+        lockedID.value = null
+    }
+})
+
+function onRowClick(event: any, select: boolean) {
     const slideshow = event.data;
 
     if (slideshow) {
         selectedSlideshow.value = slideshow;
-
+        if (lockedID.value) {
+            sendModeratorMessage({
+                'event_type': 'unlock',
+                'command': 'unlock_slideshow',
+                'slideshow_id': lockedID.value,
+                'locker_id': props.moderatorClientId
+            })
+        }
+        if (select) {
+            sendModeratorMessage({
+                'event_type': 'lock',
+                'command': 'lock_slideshow',
+                'slideshow_id': slideshow.id,
+                'locker_id': props.moderatorClientId
+            })
+            lockedID.value = slideshow.id
+        }
         if (slideshow.slides) {
             selectedOrder.value = slideshow.slides.map((slide: any) => ({
                 id: String(slide.id ?? ''),
@@ -67,11 +107,12 @@ function onRowClick(event: any) {
                 description: slide.description,
                 uniqueId: `${slide.id}-init-${Math.random().toString(36).substring(2, 11)}`
             }));
-        } else {
-            selectedOrder.value = [];
         }
     }
 }
+
+const onRowSelect = (event: any) => onRowClick(event, true)
+const onRowUnselect = (event: any) => onRowClick(event, false)
 
 function onRowEditSaveSlideshow(event: any) {
     const { id, name, slides } = event.newData;
@@ -231,6 +272,12 @@ const removeItem = (index: number) => {
 const handleDragStart = (item) => {
     // Track if needed, but actual drag setup happens in child
 };
+
+// Apply built-in PrimeVue disabled styling or a custom class
+const rowClass = (data) => {
+    return [{ 'p-disabled': slideshowLockedBySomeoneElse(data.id, props.moderatorClientId) }];
+};
+
 </script>
 
 
@@ -261,9 +308,9 @@ const handleDragStart = (item) => {
                 <SplitterPanel class="sub-panel" :size="colLeftSize">
                     <h2 class="dashboard_label">{{ $t('moderator.nav.participants_slideshow') }}</h2>
                     <DataTable :value="slideshows" dataKey="id" editMode="row" scrollable scrollHeight="flex"
-                        @row-edit-save="onRowEditSaveSlideshow" @row-click="onRowClick" responsiveLayout="scroll"
-                        class="my-table" v-model:editingRows="editingRows" v-model:selection="selectedSlideshow"
-                        selectionMode="single">
+                        @row-edit-save="onRowEditSaveSlideshow" @row-select="onRowSelect" @row-unselect="onRowUnselect"
+                        responsiveLayout="scroll" class="my-table" v-model:editingRows="editingRows"
+                        v-model:selection="selectedSlideshow" :rowClass="rowClass" selectionMode="single">
 
                         <Column field="name" header="">
                             <template #editor="slotProps">

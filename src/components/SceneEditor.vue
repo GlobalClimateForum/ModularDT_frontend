@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vue-stuff
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed } from 'vue';
 import Splitter from 'primevue/splitter'
 import SplitterPanel from 'primevue/splitterpanel'
 import Button from 'primevue/button'
@@ -32,6 +32,10 @@ const props = defineProps({
         required: false,
         default: null
     },
+    moderatorClientId: {
+        type: String,
+        default: ""
+    },
     name_edit_enabled: {
         type: Boolean,
         default: true
@@ -44,6 +48,7 @@ const { onSaveItem } = useItemSave();
 
 const scene = ref<(Slide | null)[]>([]);
 const scenename = ref<string>("");
+const lockedID = ref<number | null>(null)
 
 const nameExists = computed(() => {
     const name = scenename.value.trim()
@@ -51,7 +56,6 @@ const nameExists = computed(() => {
     return scenes.value.some(s => s.name === name)
 })
 
-// on mount get all slides from backend and store in slides ref
 onMounted(() => {
     if (props.inp_scene && props.inp_scene.slides) {
         const grid = Array(settings.value.number_of_screens).fill(null)
@@ -68,8 +72,30 @@ onMounted(() => {
 
     if (props.inp_scene) {
         scenename.value = props.inp_scene.name
+
+        if (props.inp_scene.id) {
+            lockedID.value = props.inp_scene.id
+            sendModeratorMessage({
+                'event_type': 'lock',
+                'command': 'lock_scene',
+                'scene_id': lockedID.value,
+                'locker_id': props.moderatorClientId
+            })
+        }
     }
 });
+
+onUnmounted(() => {
+    if (lockedID.value) {
+        sendModeratorMessage({
+            'event_type': 'unlock',
+            'command': 'unlock_scene',
+            'scene_id': lockedID.value,
+            'locker_id': props.moderatorClientId
+        })
+    }
+})
+
 
 const handleDragStart = (item) => {
     // Track if needed, but actual drag setup happens in child
@@ -167,8 +193,8 @@ const onSendSlideToMultipleMonitors = async (slide: Slide) => {
             <!-- Available Slides -->
             <SplitterPanel :size="25" class="sub-panel">
                 <SlideGallery style="height: 100%;" v-model:selectedSlide="selectedSlideInSceneEditor"
-                    v-model:selectedTags="selectedTagsInSceneEditor" v-model:filters="filtersSceneEditor" v-model:filterLogic="filterLogicSceneEditor"
-                    @slide-drag-start="handleDragStart" />
+                    v-model:selectedTags="selectedTagsInSceneEditor" v-model:filters="filtersSceneEditor"
+                    v-model:filterLogic="filterLogicSceneEditor" @slide-drag-start="handleDragStart" />
             </SplitterPanel>
             <!-- Scene Builder -->
             <SplitterPanel :size="75" :minSize="15" class="sub-panel">
@@ -184,17 +210,6 @@ const onSendSlideToMultipleMonitors = async (slide: Slide) => {
                     <h2 class="dashboard_label">{{ $t('moderator.scene') }}</h2>
                     <div class="buttonbox">
                         <div class="dashboard-header-messages">
-
-                            <!-- I think this is redundant 
-                             <Message info size="small">
-                                <template #icon>
-                                    <i style="font-size: var(--fs-medium)"
-                                        class="material-symbols-outlined">desktop_windows</i>
-                                </template>
-<template #default>
-                                    {{ settings.number_of_screens }}
-                                </template>
-</Message> -->
 
                             <Message v-if="duplicates()" severity="warn" size="small">
                                 {{ $t('moderator.duplicate_slides') }}

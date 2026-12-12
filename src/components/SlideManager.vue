@@ -27,7 +27,6 @@ import TagView from '@/components/TagView.vue';
 import GenericSearch from '@/components/GenericSearch.vue';
 import { slideLocked } from '@/globals/locks';
 
-
 // Define Input Proerties
 const props = defineProps({
     moderatorClientId: {
@@ -97,7 +96,7 @@ function onDuplicateEditSlide(slide: Slide) {
         const new_slide = structuredClone(toRaw(slide))
         new_slide.name = `${slide.name} (${t('moderator.copy')})`
         new_slide.id = undefined
-        emit('edit-slide', { ...new_slide, sections: new_slide.sections || [] });
+        emit('edit-slide', { ...new_slide, sections: new_slide.sections || [] }, props.moderatorClientId);
     }
 }
 
@@ -134,11 +133,11 @@ function onTagAdded(addedTag: string) {
     }
 }
 
-const isRowDisabled = (data) => slideLocked(data.id)
+//const isRowDisabled = (data) => slideLocked(data.id)
 
 // Apply built-in PrimeVue disabled styling or a custom class
 const rowClass = (data) => {
-  return [{ 'p-disabled': isRowDisabled(data) }];
+  return [{ 'p-disabled': slideLocked(data.id) }];
 };
 
 </script>

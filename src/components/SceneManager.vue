@@ -18,12 +18,26 @@ import { addTagToScene, removeTagFromScene } from "@/services/tag_service";
 import GenericSearch from '@/components/GenericSearch.vue';
 import { useItemDeletion } from '@/generics/deleteItem'
 import { sendModeratorMessage } from '@/services/moderator_service'
-import { existingTags, collectAllExistingTags, selectedTagsInSceneManager } from '@/globals/tags';
+import { selectedTagsInSceneManager } from '@/globals/tags';
 import { filtersSceneManager, filterLogicSceneManager, useFilteredScenes } from "@/globals/filters"
 import '@/assets/main.css'
 // components
 import SceneView from '@/components/SceneView.vue';
 import TagView from '@/components/TagView.vue';
+import { sceneLocked } from '@/globals/locks';
+
+
+// Define Input Proerties
+const props = defineProps({
+    moderatorClientId: {
+        type: String,
+        default: ""
+    }
+})
+
+const emit = defineEmits<{
+    'edit-scene': [scene: Scene, moderatorClientId: String];
+}>();
 
 
 const { onConfirmDeleteItem } = useItemDeletion();
@@ -37,9 +51,10 @@ const toast = useToast();
 const colLeftSize = ref(35);
 const colRightSize = ref(65);
 
-const emit = defineEmits<{
-    'edit-scene': [scene: Scene];
-}>();
+
+function onEditScene(scene: Scene) {
+    emit('edit-scene', { ...scene }, props.moderatorClientId);
+}
 
 function onRowEditSaveScene(event: any) {
     const { id, name } = event.newData
@@ -64,9 +79,6 @@ function onRowEditSaveScene(event: any) {
     }
 }
 
-function onEditScene(scene: Scene) {
-    emit('edit-scene', { ...scene });
-}
 
 async function onConfirmDeleteScene(scene: Scene) {
     const deleted = await onConfirmDeleteItem("scene", deleteScene, scene)
@@ -88,7 +100,7 @@ function onDuplicateEditScene(scene: Scene) {
         const new_scene = structuredClone(toRaw(scene))
         new_scene.name = `${scene.name} (${t('moderator.copy')})`
         new_scene.id = undefined
-        emit('edit-scene', { ...new_scene });
+        emit('edit-scene', { ...new_scene }, props.moderatorClientId);
     }
 }
 
@@ -125,6 +137,12 @@ function onTagAdded(addedTag: string) {
         addTagToScene(selectedSceneInSceneManager.value.id, addedTag)
     }
 }
+
+// Apply built-in PrimeVue disabled styling or a custom class
+const rowClass = (data) => {
+  return [{ 'p-disabled': sceneLocked(data.id) }];
+};
+
 </script>
 
 
@@ -136,7 +154,7 @@ function onTagAdded(addedTag: string) {
                     <DataTable :value="filteredScenes" dataKey="id" editMode="row" scrollable scrollHeight="flex"
                         @row-edit-save="onRowEditSaveScene" responsiveLayout="scroll" class="my-table"
                         v-model:editingRows="editingRows" v-model:selection="selectedSceneInSceneManager"
-                        selectionMode="single">
+                        :rowClass="rowClass" selectionMode="single">
 
                         <Column field="name" header="" style="text-align: left">
                             <template #editor="slotProps">
