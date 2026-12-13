@@ -35,13 +35,15 @@ function itemLockedBySomeoneElse(locks: Ref<Lock[]>, item_id: number, locker_id:
 export const lockSlide = (slide_id: number, locker_id: string) => lockItem(slideLocks, slide_id, locker_id)
 export const unlockSlide = (slide_id: number) => unlockItem(slideLocks, slide_id)
 export const slideLocked = (slide_id: number) => itemLocked(slideLocks, slide_id)
+export const slideLockedBySomeoneElse = (slide_id: number, locker_id: string) => itemLockedBySomeoneElse(slideLocks, slide_id, locker_id)
 
 export const lockScene = (scene_id: number, locker_id: string) => lockItem(sceneLocks, scene_id, locker_id)
 export const unlockScene = (scene_id: number) => unlockItem(sceneLocks, scene_id)
 export const sceneLocked = (scene_id: number) => itemLocked(sceneLocks, scene_id)
+export const sceneLockedBySomeoneElse = (scene_id: number, locker_id: string) => itemLockedBySomeoneElse(sceneLocks, scene_id, locker_id)
 
-export const lockSlideshow = (scene_id: number, locker_id: string) => lockItem(slideshowLocks, scene_id, locker_id)
-export const unlockSlideshow = (scene_id: number) => unlockItem(slideshowLocks, scene_id)
-export const slideshowLocked = (scene_id: number) => itemLocked(slideshowLocks, scene_id)
-export const slideshowLockedBySomeoneElse = (scene_id: number, locker_id: string) => itemLockedBySomeoneElse(slideshowLocks, scene_id, locker_id)
+export const lockSlideshow = (slideshow_id: number, locker_id: string) => lockItem(slideshowLocks, slideshow_id, locker_id)
+export const unlockSlideshow = (slideshow_id: number) => unlockItem(slideshowLocks, slideshow_id)
+export const slideshowLocked = (slideshow_id: number) => itemLocked(slideshowLocks, slideshow_id)
+export const slideshowLockedBySomeoneElse = (slideshow_id: number, locker_id: string) => itemLockedBySomeoneElse(slideshowLocks, slideshow_id, locker_id)
 

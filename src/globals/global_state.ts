@@ -1,7 +1,6 @@
 import { settings } from '@/globals/settings'
 import { liveSlidesActive, livePresentationState } from '@/globals/live_presentation';
-import { sendModeratorMessage } from '@/services/moderator_service'
-import { sendHomeMessage } from '@/services/home_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { liveParticipantsSlideshows } from './live_participant_slideshows';
 
 export function stateAsJSON() {
@@ -35,18 +34,10 @@ export function stateAsJSON() {
 })
 }
 
-export function updateStateForModerator() {
-  sendModeratorMessage({
+export function updateGlobalState() {
+  sendModeratorAndHomeMessage({
     'event_type': 'update',
-    'command': 'update_moderator_state',
-    ...stateAsJSON()
-  })
-}
-
-export function updateStateForHome() {
-  sendHomeMessage({
-    'event_type': 'update',
-    'command': 'update_home_state',
+    'command': 'update_global_state',
     ...stateAsJSON()
   })
 }

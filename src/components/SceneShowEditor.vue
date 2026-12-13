@@ -22,7 +22,7 @@ import type { Presentation } from "@/services/presentation_service"
 import GenericSearch from '@/components/GenericSearch.vue';
 import { useFilteredScenes } from '@/globals/filters';
 import { useItemDeletion } from '@/generics/deleteItem'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { sendStartLivePresentation } from '@/services/live_presentation_service'
 import { startPresentation, updateMonitors } from '@/globals/live_presentation';
 import { existingTags, selectedTagsInSceneShowEditor, collectAllExistingTags } from '@/globals/tags';
@@ -72,7 +72,7 @@ function onRowEditSaveScene(event: any) {
     } else {
         updateScene(id, { name: name }).then(() => {
             toast.add({ severity: 'success', summary: 'Success', detail: 'Scene updated successfully', life: 3000 });
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 event_type: "update",
                 command: "update_scene",
                 sceneid: id
@@ -127,7 +127,7 @@ async function onConfirmDeleteScene(scene: Scene) {
     const deleted = await onConfirmDeleteItem("scene", deleteScene, scene)
 
     if (deleted) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "delete",
             command: "delete_scene",
             sceneid: scene.id
@@ -226,7 +226,7 @@ function onPlayPresentation(presentation: Presentation) {
     sendStartLivePresentation()
     startPresentation(presentation.id)
     updateMonitors();
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "start",
         command: "start_scenceshow",
         presentationid: presentation.id

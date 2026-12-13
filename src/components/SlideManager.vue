@@ -17,7 +17,7 @@ import { ref, toRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { filterLogicSlideManager, filtersSlideManager, useFilteredSlides } from '@/globals/filters';
 import { useItemDeletion } from '@/generics/deleteItem'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import type { Slide } from "@/services/slide_service"
 import { selectedTagsInSlideManager } from '@/globals/tags';
 import '@/assets/main.css'
@@ -25,7 +25,7 @@ import '@/assets/main.css'
 import SlideView from '@/components/SlideView.vue';
 import TagView from '@/components/TagView.vue';
 import GenericSearch from '@/components/GenericSearch.vue';
-import { slideLocked } from '@/globals/locks';
+import { slideLockedBySomeoneElse } from '@/globals/locks';
 
 // Define Input Proerties
 const props = defineProps({
@@ -43,7 +43,28 @@ const { t } = useI18n();
 const editingRows = ref<Slide[]>([]);
 const toast = useToast();
 const filteredSlides = useFilteredSlides(filtersSlideManager, selectedTagsInSlideManager, filterLogicSlideManager)
+const lockedID = ref<number | null>(null)
 
+
+function onRowEditInit(event: any) {
+    sendModeratorAndHomeMessage({
+        'event_type': 'lock',
+        'command': 'lock_slide',
+        'slide_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = event.data.id
+}
+
+function onRowEditCancel(event: any) {
+    sendModeratorAndHomeMessage({
+        'event_type': 'unlock',
+        'command': 'unlock_slide',
+        'slide_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = null
+}
 
 function onRowEditSaveSlide(event: any) {
     const { id, name } = event.newData
@@ -56,7 +77,7 @@ function onRowEditSaveSlide(event: any) {
     } else {
         updateSlide(id, { name: name }, getSlideById(id)?.sections ?? []).then(() => {
             toast.add({ severity: 'success', summary: 'Success', detail: 'Scene updated successfully', life: 3000 });
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 event_type: "update",
                 command: "update_slide",
                 slideid: id
@@ -66,21 +87,24 @@ function onRowEditSaveSlide(event: any) {
             console.error("Error updating scene:", error)
         })
     }
+    sendModeratorAndHomeMessage({
+        'event_type': 'unlock',
+        'command': 'unlock_slide',
+        'slide_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = null
 }
+
 function onEditSlide(slide: Slide) {
-    console.log("onEditSlide")
-    console.log(slide.id, " - ", slideLocked(slide.id!))
-    if (slideLocked(slide.id!)) {
-    } else {
-        emit('edit-slide', { ...slide, sections: slide.sections || [] }, props.moderatorClientId);
-    }
+    emit('edit-slide', { ...slide, sections: slide.sections || [] }, props.moderatorClientId);
 }
 
 async function onConfirmDeleteSlide(slide: Slide) {
     const deleted = await onConfirmDeleteItem("slide", deleteSlide, slide)
 
     if (deleted) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "delete",
             command: "delete_slide",
             slideid: slide.id
@@ -101,7 +125,7 @@ function onDuplicateEditSlide(slide: Slide) {
 }
 
 function onTagRemoved(removedTag: string) {
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "remove",
         command: "remove_tag_from_slide",
         tag: removedTag,
@@ -117,7 +141,7 @@ function onTagRemoved(removedTag: string) {
 }
 
 function onTagAdded(addedTag: string) {
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "add",
         command: "add_tag_to_scene",
         tag: addedTag,
@@ -133,24 +157,23 @@ function onTagAdded(addedTag: string) {
     }
 }
 
-//const isRowDisabled = (data) => slideLocked(data.id)
-
 // Apply built-in PrimeVue disabled styling or a custom class
 const rowClass = (data) => {
-  return [{ 'p-disabled': slideLocked(data.id) }];
+    return [{ 'p-disabled': slideLockedBySomeoneElse(data.id, props.moderatorClientId) }];
 };
-
 </script>
+
 
 
 <template>
     <Splitter class="dashboard" :gutterSize="2" stateKey="slide-manager-splitter" stateStorage="local">
 
         <SplitterPanel class="sub-panel" :size="35">
-            <DataTable v-if="filteredSlides.length > 0" dataKey="id" editMode="row" scrollable scrollHeight="flex"
-                :value="filteredSlides" @row-edit-save="onRowEditSaveSlide" responsiveLayout="scroll"
-                class="slide-table" v-model:editingRows="editingRows" v-model:selection="selectedSlideInSlideManager"
-                :rowClass="rowClass" selectionMode="single">
+            <DataTable v-if="filteredSlides.length > 0" :value="filteredSlides" dataKey="id" scrollable
+                scrollHeight="flex" responsiveLayout="scroll" editMode="row"  @row-edit-init="onRowEditInit"
+                @row-edit-save="onRowEditSaveSlide" @row-edit-cancel="onRowEditCancel" class="slide-table"
+                v-model:editingRows="editingRows" v-model:selection="selectedSlideInSlideManager" :rowClass="rowClass"
+                selectionMode="single">
 
                 <Column field="name" header="">
                     <template #editor="slotProps">
@@ -216,8 +239,6 @@ const rowClass = (data) => {
                 <i class="material-symbols-outlined">photo_frame</i>
                 <span>Select a slide in the table to view it here</span>
             </div>
-
-
         </SplitterPanel>
     </Splitter>
 </template>

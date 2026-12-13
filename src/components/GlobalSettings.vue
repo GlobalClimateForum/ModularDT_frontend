@@ -23,7 +23,7 @@ import { saveEvent, deleteEvent } from "@/services/event_service";
 import { getEventOptions, getEventById, type Event, type EventOption } from '@/services/event_service'
 import { useParameterStore } from '@/services/parameterstore_service';
 import { styleNames, previewUri, prettyName } from '@/services/avatar_service';
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 // @ts-ignore: module has no declaration file
 import { LANGUAGE_NAMES } from '@/constants/languages.ts'
 import palettes from '@/assets/palettes.json'
@@ -179,7 +179,7 @@ onMounted(async () => {
 
 
 function updateAllSettings() {
-  sendModeratorMessage({
+  sendModeratorAndHomeMessage({
     'event_type': 'update',
     'command': 'update_settings',
     'settings': {

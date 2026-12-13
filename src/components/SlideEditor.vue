@@ -27,7 +27,7 @@ import { identifyLayoutType } from '@/globals/slide_layout'
 import '@/assets/main.css'
 import { useItemUpdate } from '@/generics/updateItem'
 import { useItemSave } from '@/generics/saveItem'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 // components
 import LayoutEditor from '@/components/LayoutEditor.vue'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -147,7 +147,7 @@ onMounted(() => {
         slideName.value = props.slide.name
         if (props.slide.id) {
             lockedID.value = props.slide.id
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 'event_type': 'lock',
                 'command': 'lock_slide',
                 'slide_id': lockedID.value,
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
         saveDraft(draftSlide, draftSections)
     }
     if (lockedID.value) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             'event_type': 'unlock',
             'command': 'unlock_slide',
             'slide_id': lockedID.value,
@@ -443,7 +443,7 @@ function clearEditor() {
 
     if (lockedID.value) {
         lockedID.value = null
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             'event_type': 'unlock',
             'command': 'unlock_slide',
             'slide_id': lockedID.value,
@@ -500,7 +500,7 @@ async function confirmedUpdateSlide(id: number) {
     slideToSave.id = id
     const updated = await onConfirmedUpdateItem("slide", updateSlide, slideToSave, serializeCurrentSections())
     if (updated) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "update",
             command: "update_slide",
             slideid: id
@@ -520,7 +520,7 @@ async function storeSlide() {
     slideToSave.name = slideName.value
     const saved = await onSaveItem("slide", saveSlide, slideToSave, serializeCurrentSections())
     if (saved) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "add",
             command: "add_slide",
             slideid: saved

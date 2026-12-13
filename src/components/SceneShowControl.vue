@@ -11,9 +11,8 @@ import { useI18n } from 'vue-i18n';
 // globals and services
 import type { Scene } from "@/services/scene_service";
 import { currentScene, livePresentationState, useScenesMap, updateMonitors, stopPresentation } from '@/globals/live_presentation';
-import { currentPresentation, useActiveSceneIdFromPresentation } from '@/globals/live_presentation';
-import { settings } from '@/globals/settings'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { currentPresentation } from '@/globals/live_presentation';
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { gotoScene } from '@/globals/live_presentation';
 import { sendStopLivePresentation } from '@/services/live_presentation_service';
 // components
@@ -59,7 +58,7 @@ const switchClickedScene = (index: number) => {
   console.log("index: ", index)
   gotoScene(index+1)
   updateMonitors();
-  sendModeratorMessage({
+  sendModeratorAndHomeMessage({
     event_type: "update",
     command: "update_sceneshow",
     scene: (index + 1)
@@ -70,7 +69,7 @@ const abortPresentation = () => {
   sendStopLivePresentation()
   stopPresentation()
   updateMonitors();
-  sendModeratorMessage({
+  sendModeratorAndHomeMessage({
     event_type: "stop",
     command: "stop_sceneshow",
   })

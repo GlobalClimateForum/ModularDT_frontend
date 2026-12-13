@@ -2,7 +2,7 @@
 import { addTagTo } from "@/generics/addTagToItem";
 import { removeTagFromItem } from "@/generics/removeTagFromItem";
 import { setGlobalParametersFromJSON, globalParameters, selectedGlobalParameter } from "@/globals/global_parameters";
-import { stateAsJSON, updateStateForHome, updateStateForModerator } from "@/globals/global_state";
+import { stateAsJSON, updateGlobalState } from "@/globals/global_state";
 import { liveParticipantsSlideshows, liveParticipantsSlideshowsFromJSON, updateLiveParticipantsSlideshows, updateSlideInLiveParticipantsSlideshows } from "@/globals/live_participant_slideshows";
 import { updateLiveSlideById, gotoScene, putLiveSlide, removeLiveSlideById, removeAllLiveSlides, removeLiveSlide, startPresentation, stopPresentation, livePresentationState, liveSlidesActive, whatYouSeeOnMonitors } from "@/globals/live_presentation";
 import { updateParticipantParameters } from "@/globals/participant_parameters";
@@ -34,12 +34,8 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
             if (data.command === 'update_participant_parameter') {
                 updateParticipantParameters(data.parameter_name, data.participant, data.value)
             }
-            if (data.command === 'update_moderator_state') {
+            if (data.command === 'update_global_state') {
                 updateState(data)
-            }
-            if (data.command === 'update_home_state') {
-                settingsFromJSON(data)
-                liveParticipantsSlideshowsFromJSON(data)
             }
             if (data.command === 'update_scene') {
                 await updateSceneByID(data.sceneid)
@@ -172,19 +168,19 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
                 if (data.moderator_client_id != null && moderatorClientId != undefined) {
                     if (data.moderator_client_id != moderatorClientId) {
                         //console.log("send modertor status from ", moderatorClientId, " to ", data.moderator_client_id)
-                        updateStateForModerator()
+                        updateGlobalState()
                     }
                 } else {
-                    updateStateForModerator()
+                    updateGlobalState()
                 }
             }
             if (data.command === 'request_from_home') {
                 if (data.home_client_id != null && homeClientId != undefined) {
                     if (data.home_client_id != homeClientId) {
-                        updateStateForHome()
+                        updateGlobalState()
                     }
                 } else {
-                    updateStateForHome()
+                    updateGlobalState()
                 }
             }
         }

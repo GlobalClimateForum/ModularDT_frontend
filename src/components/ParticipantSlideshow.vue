@@ -28,7 +28,7 @@ import { filterLogicParticipantSlideshow, filtersParticipantSlideshow } from '@/
 // components
 import SlideView from '@/components/SlideView.vue';
 import SlideGallery from '@/components/SlideGallery.vue';
-import { sendModeratorMessage } from '@/services/moderator_service';
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service';
 import { slideshowLockedBySomeoneElse } from '@/globals/locks';
 
 
@@ -68,7 +68,7 @@ const emit = defineEmits<{
 
 onUnmounted(() => {
     if (lockedID.value) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             'event_type': 'unlock',
             'command': 'unlock_slideshow',
             'scene_id': lockedID.value,
@@ -84,7 +84,7 @@ function onRowClick(event: any, select: boolean) {
     if (slideshow) {
         selectedSlideshow.value = slideshow;
         if (lockedID.value) {
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 'event_type': 'unlock',
                 'command': 'unlock_slideshow',
                 'slideshow_id': lockedID.value,
@@ -92,7 +92,7 @@ function onRowClick(event: any, select: boolean) {
             })
         }
         if (select) {
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 'event_type': 'lock',
                 'command': 'lock_slideshow',
                 'slideshow_id': slideshow.id,
@@ -114,24 +114,55 @@ function onRowClick(event: any, select: boolean) {
 const onRowSelect = (event: any) => onRowClick(event, true)
 const onRowUnselect = (event: any) => onRowClick(event, false)
 
+function onRowEditInit(event: any) {
+    sendModeratorAndHomeMessage({
+        'event_type': 'lock',
+        'command': 'lock_slideshow',
+        'slideshow_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = event.data.id
+}
+
+function onRowEditCancel(event: any) {
+    sendModeratorAndHomeMessage({
+        'event_type': 'unlock',
+        'command': 'unlock_slideshow',
+        'slideshow_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = null
+}
+
 function onRowEditSaveSlideshow(event: any) {
     const { id, name, slides } = event.newData;
 
-    if (name === event.data.name) {
-        toast.add({ severity: 'warn', summary: 'Warning', detail: 'New and old filenames are identical', life: 3000 });
-        return;
+    if (name.trim() === event.data.name) {
+        toast.add({ severity: 'warn', summary: 'Warning', detail: t('moderator.names_are_identical'), life: 4000 });
+    } else if (name.trim() === "") {
+        toast.add({ severity: 'error', summary: 'Error', detail: t('moderator.name_is_empty'), life: 4000 });
+    } else if (slideshows.value.some(s => s.name === name.trim())) {
+        toast.add({ severity: 'error', summary: 'Error', detail: t('moderator.participants_slideshow') + t('moderator.name_already_exists'), life: 4000 });
+    } else {
+        updateSlideshow(id, { name, slides })
+            .then((response) => {
+                toast.add({ severity: 'success', summary: 'Success', detail: t('moderator.participants_slideshow') + ' updated successfully', life: 3000 });
+                slideshows.value[event.index] = response.data.slideshow;
+                fetchSlideshows();
+            })
+            .catch((error) => {
+                toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update ' + t('moderator.participants_slideshow'), life: 3000 });
+                console.error(error)
+            });
     }
 
-    updateSlideshow(id, { name, slides })
-        .then((response) => {
-            toast.add({ severity: 'success', summary: 'Success', detail: 'Slideshow updated successfully', life: 3000 });
-            slideshows.value[event.index] = response.data.slideshow;
-            fetchSlideshows();
-        })
-        .catch((error) => {
-            toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update slideshow', life: 3000 });
-            console.error(error)
-        });
+    sendModeratorAndHomeMessage({
+        'event_type': 'unlock',
+        'command': 'unlock_slideshow',
+        'slideshow_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = null
 }
 
 
@@ -308,7 +339,8 @@ const rowClass = (data) => {
                 <SplitterPanel class="sub-panel" :size="colLeftSize">
                     <h2 class="dashboard_label">{{ $t('moderator.nav.participants_slideshow') }}</h2>
                     <DataTable :value="slideshows" dataKey="id" editMode="row" scrollable scrollHeight="flex"
-                        @row-edit-save="onRowEditSaveSlideshow" @row-select="onRowSelect" @row-unselect="onRowUnselect"
+                        @row-edit-save="onRowEditSaveSlideshow" @row-edit-cancel="onRowEditCancel" @row-edit-init="onRowEditInit"
+                        @row-select="onRowSelect" @row-unselect="onRowUnselect"
                         responsiveLayout="scroll" class="my-table" v-model:editingRows="editingRows"
                         v-model:selection="selectedSlideshow" :rowClass="rowClass" selectionMode="single">
 

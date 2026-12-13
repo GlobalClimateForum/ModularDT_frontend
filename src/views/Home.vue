@@ -11,7 +11,7 @@ import { settings } from '@/globals/settings'
 import { type Event, getEventById } from '@/services/event_service'
 import { authorizeModerator } from '@/services/settings_service' // adjust path
 import { seatedParticipants } from '@/globals/participants'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { sendHomeMessage } from '@/services/home_service'
 import { avatarUri as buildAvatarUri, makeStyle, type StyleName } from '@/services/avatar_service';
 import '@/assets/main.css'
@@ -45,7 +45,7 @@ onBeforeMount(() => {
   wsService.connect(channelId, socketUrl)
   wsService.on(channelId, 'message', onMessage)
   // request current moderator state from other clients
-  sendModeratorMessage({
+  sendModeratorAndHomeMessage({
     'event_type': 'request',
     'command': 'request_from_home',
   })

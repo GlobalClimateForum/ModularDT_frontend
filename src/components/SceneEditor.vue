@@ -16,7 +16,7 @@ import { createScene, updateScene } from '@/services/scene_service';
 import '@/assets/main.css'
 import { useItemUpdate } from '@/generics/updateItem'
 import { useItemSave } from '@/generics/saveItem'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { selectedSlideInSceneEditor } from '@/globals/slides'
 import { selectedTagsInSceneEditor } from '@/globals/tags'
 import { filterLogicSceneEditor, filtersSceneEditor } from '@/globals/filters'
@@ -75,7 +75,7 @@ onMounted(() => {
 
         if (props.inp_scene.id) {
             lockedID.value = props.inp_scene.id
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 'event_type': 'lock',
                 'command': 'lock_scene',
                 'scene_id': lockedID.value,
@@ -87,7 +87,7 @@ onMounted(() => {
 
 onUnmounted(() => {
     if (lockedID.value) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             'event_type': 'unlock',
             'command': 'unlock_scene',
             'scene_id': lockedID.value,
@@ -123,7 +123,7 @@ async function confirmedUpdateScene(id: number) {
 
     const updated = await onConfirmedUpdateItem("scene", updateScene, scene_)
     if (updated) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "update",
             command: "update_scene",
             sceneid: id
@@ -145,7 +145,7 @@ async function saveScene() {
 
     const saved = await onSaveItem("scene", createScene, scene_)
     if (saved) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "add",
             command: "add_scene",
             sceneid: saved

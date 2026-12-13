@@ -17,14 +17,14 @@ import { updateScene, deleteScene } from "@/services/scene_service";
 import { addTagToScene, removeTagFromScene } from "@/services/tag_service";
 import GenericSearch from '@/components/GenericSearch.vue';
 import { useItemDeletion } from '@/generics/deleteItem'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { selectedTagsInSceneManager } from '@/globals/tags';
 import { filtersSceneManager, filterLogicSceneManager, useFilteredScenes } from "@/globals/filters"
 import '@/assets/main.css'
 // components
 import SceneView from '@/components/SceneView.vue';
 import TagView from '@/components/TagView.vue';
-import { sceneLocked } from '@/globals/locks';
+import { sceneLockedBySomeoneElse } from '@/globals/locks';
 
 
 // Define Input Proerties
@@ -45,15 +45,35 @@ const { t } = useI18n();
 
 const filteredScenes = useFilteredScenes(filtersSceneManager, selectedTagsInSceneManager, filterLogicSceneManager)
 const editingRows = ref<Scene[]>([]);
+const lockedID = ref<number | null>(null)
 
 const toast = useToast();
 
 const colLeftSize = ref(35);
 const colRightSize = ref(65);
 
-
 function onEditScene(scene: Scene) {
     emit('edit-scene', { ...scene }, props.moderatorClientId);
+}
+
+function onRowEditInit(event: any) {
+    sendModeratorAndHomeMessage({
+        'event_type': 'lock',
+        'command': 'lock_scene',
+        'scene_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = event.data.id
+}
+
+function onRowEditCancel(event: any) {
+    sendModeratorAndHomeMessage({
+        'event_type': 'unlock',
+        'command': 'unlock_scene',
+        'scene_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = null
 }
 
 function onRowEditSaveScene(event: any) {
@@ -67,7 +87,7 @@ function onRowEditSaveScene(event: any) {
     } else {
         updateScene(id, { name: name }).then(() => {
             toast.add({ severity: 'success', summary: 'Success', detail: 'Scene updated successfully', life: 3000 });
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 event_type: "update",
                 command: "update_scene",
                 sceneid: id
@@ -77,6 +97,13 @@ function onRowEditSaveScene(event: any) {
             console.error("Error updating scene:", error)
         })
     }
+    sendModeratorAndHomeMessage({
+        'event_type': 'unlock',
+        'command': 'unlock_scene',
+        'scene_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = null
 }
 
 
@@ -84,7 +111,7 @@ async function onConfirmDeleteScene(scene: Scene) {
     const deleted = await onConfirmDeleteItem("scene", deleteScene, scene)
 
     if (deleted) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "delete",
             command: "delete_scene",
             sceneid: scene.id
@@ -105,7 +132,7 @@ function onDuplicateEditScene(scene: Scene) {
 }
 
 function onTagRemoved(removedTag: string) {
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "remove",
         command: "remove_tag_from_slide",
         tag: removedTag,
@@ -122,7 +149,7 @@ function onTagRemoved(removedTag: string) {
 }
 
 function onTagAdded(addedTag: string) {
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "add",
         command: "add_tag_to_scene",
         tag: addedTag,
@@ -140,7 +167,7 @@ function onTagAdded(addedTag: string) {
 
 // Apply built-in PrimeVue disabled styling or a custom class
 const rowClass = (data) => {
-  return [{ 'p-disabled': sceneLocked(data.id) }];
+  return [{ 'p-disabled': sceneLockedBySomeoneElse(data.id, props.moderatorClientId) }];
 };
 
 </script>
@@ -152,7 +179,8 @@ const rowClass = (data) => {
             <Splitter layout="horizontal" style="width: 100%; height: 94%">
                 <SplitterPanel class="sub-panel" :size="colLeftSize">
                     <DataTable :value="filteredScenes" dataKey="id" editMode="row" scrollable scrollHeight="flex"
-                        @row-edit-save="onRowEditSaveScene" responsiveLayout="scroll" class="my-table"
+                        @row-edit-init="onRowEditInit" @row-edit-save="onRowEditSaveScene" @row-edit-cancel="onRowEditCancel" 
+                        responsiveLayout="scroll" class="my-table"
                         v-model:editingRows="editingRows" v-model:selection="selectedSceneInSceneManager"
                         :rowClass="rowClass" selectionMode="single">
 

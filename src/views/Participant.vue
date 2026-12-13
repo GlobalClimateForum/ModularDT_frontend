@@ -12,7 +12,7 @@ import { API_BASE_URL } from '@/config'
 import { participants, updateParticipantsByID } from '@/globals/participants'
 import { type Participant } from '@/services/participant_service'
 import type { Slide } from "@/services/slide_service"
-import { sendModeratorMessage } from "@/services/moderator_service";
+import { sendModeratorAndHomeMessage } from "@/services/moderator_service";
 import { backgroundSlideParticipant } from '@/globals/background';
 // components
 import SlideView from '@/components/SlideView.vue'
@@ -64,7 +64,7 @@ onUnmounted(() => {
 })
 
 function updateParticipantParameter(parameter_name: string, value: string) {
-  sendModeratorMessage({
+  sendModeratorAndHomeMessage({
     event_type: "update",
     command: "update_participant_parameter",
     participant: `${currentId.value}`,
@@ -89,7 +89,7 @@ provide('slideLinkClickHandler', participantSlideLinkHandler)
 provide('SlideLink', SlideLink)
 
 function sendModeratorAParticipantRequest(participantid: string) {
-  sendModeratorMessage({
+  sendModeratorAndHomeMessage({
     event_type: "request",
     command: "request_from_praticipant",
     participantid: participantid
@@ -157,7 +157,7 @@ function nextSlide() {
   if ((mySlideshow.value) && (currentSlideIndex < mySlideshow.value.length - 1)) {
     currentSlideIndex++;
     myCurrentSlide.value = mySlideshow.value[currentSlideIndex];
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
       event_type: "update",
       command: "update_participant_slideshow",
       sender: `${currentId.value}`,
@@ -171,7 +171,7 @@ function previousSlide() {
   if ((mySlideshow.value) && (currentSlideIndex > 0)) {
     currentSlideIndex--;
     myCurrentSlide.value = mySlideshow.value[currentSlideIndex];
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
       event_type: "update",
       command: "update_participant_slideshow",
       sender: `${currentId.value}`,

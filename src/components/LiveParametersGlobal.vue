@@ -18,7 +18,7 @@ import { globalParameters, selectedGlobalParameter, getGlobalParametersAsJSON } 
 import { participants } from '@/globals/participants';
 import { updateGlobalParameter, deleteGlobalParameter, saveGlobalParameter, LANGUAGE_PARAMETER_NAME, type GlobalParameter } from '@/services/global_parameter_service'
 import { useItemDeletion } from '@/generics/deleteItem'
-import { sendModeratorMessage } from '@/services/moderator_service';
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service';
 
 const { onConfirmDeleteItem } = useItemDeletion();
 const { t } = useI18n();
@@ -93,7 +93,7 @@ async function onRowEditSaveParameter(event: any) {
         try {
             const response = await updateGlobalParameter(id, { name: name })
             toast.add({ severity: 'success', summary: 'Success', detail: 'Global parameter updated successfully', life: 3000 });
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 'event_type': 'update',
                 'command': 'update_global_parameter',
                 'global_parameter_id': id,
@@ -122,7 +122,7 @@ function onChangeActive(active_clicked: boolean, glob: GlobalParameter) {
         currentGlobalParameter.value.active = active_clicked
 
         updateGlobalParameter(currentGlobalParameter.value.id!, currentGlobalParameter.value)
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             'event_type': 'update',
             'command': 'update_global_parameters',
             'global_parameters': getGlobalParametersAsJSON()
@@ -157,7 +157,7 @@ async function onSaveParameter() {
     if (currentGlobalParameter.value.id) {
         try {
             updateGlobalParameter(currentGlobalParameter.value.id, currentGlobalParameter.value)
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 'event_type': 'update',
                 'command': 'update_global_parameter',
                 'global_parameter_id': currentGlobalParameter.value.id,
@@ -172,7 +172,7 @@ async function onSaveParameter() {
         try {
             const added = await saveGlobalParameter(currentGlobalParameter.value)
             currentGlobalParameter.value.id = added.id
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 'event_type': 'add',
                 'command': 'add_global_parameter',
                 'parameter': currentGlobalParameter.value
@@ -193,7 +193,7 @@ function onConfirmedClearParameters() {
         rejectLabel: t('moderator.confirmation-cancel'),
         accept: async () => {
             //deleteGlobalParameters();
-            sendModeratorMessage({
+            sendModeratorAndHomeMessage({
                 'event_type': 'delete',
                 'command': 'delete_global_parameters',
             })
@@ -209,7 +209,7 @@ async function onConfirmedDeleteParameter(glob: GlobalParameter) {
     const deleted = await onConfirmDeleteItem("parameter", deleteGlobalParameter, glob)
 
     if (deleted) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             'event_type': 'delete',
             'command': 'delete_global_parameter',
             'parameter': glob
@@ -264,7 +264,7 @@ function onDeleteParameterValueOption(item) {
 
 function globalParameterChange(glob: GlobalParameter) {
     updateGlobalParameter(glob.id!, glob)
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         'event_type': 'update',
         'command': 'update_global_parameters',
         'global_parameters': getGlobalParametersAsJSON()
