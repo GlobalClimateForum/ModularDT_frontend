@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vue-stuff
-import { onMounted, ref, nextTick } from 'vue';
+import { onMounted, ref, nextTick, onUnmounted } from 'vue';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import InputText from 'primevue/inputtext';
@@ -21,13 +21,24 @@ import '@/assets/main.css'
 import { slides, selectedSlideInParticipantSlideshow } from '@/globals/slides';
 import { dialogService } from '@/services/dialog_service';
 import { participants } from '@/globals/participants';
-import { updateLiveParticipantsSlideshow } from '@/globals/live_participant_slideshows';
+import { updateLiveParticipantsSlideshows } from '@/globals/live_participant_slideshows';
 import { useItemDeletion } from '@/generics/deleteItem'
 import { selectedTagsInParticipantSlideshow } from '@/globals/tags'
 import { filterLogicParticipantSlideshow, filtersParticipantSlideshow } from '@/globals/filters';
 // components
 import SlideView from '@/components/SlideView.vue';
 import SlideGallery from '@/components/SlideGallery.vue';
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service';
+import { slideshowLockedBySomeoneElse } from '@/globals/locks';
+
+
+// Define Input Proerties
+const props = defineProps({
+    moderatorClientId: {
+        type: String,
+        default: ""
+    }
+})
 
 
 interface SelectedSlide {
@@ -44,6 +55,7 @@ const editingRows = ref<Presentation[]>([]);
 const selectedSlideshow = ref<Slideshow | null>(null);
 const slideshowName = ref<string>("");
 const toast = useToast();
+const lockedID = ref<number | null>(null)
 
 const selectedOrder = ref<SelectedSlide[]>([]);
 
@@ -54,12 +66,40 @@ const emit = defineEmits<{
     'liveparticipants': [];
 }>();
 
-function onRowClick(event: any) {
+onUnmounted(() => {
+    if (lockedID.value) {
+        sendModeratorAndHomeMessage({
+            'event_type': 'unlock',
+            'command': 'unlock_slideshow',
+            'scene_id': lockedID.value,
+            'locker_id': props.moderatorClientId
+        })
+        lockedID.value = null
+    }
+})
+
+function onRowClick(event: any, select: boolean) {
     const slideshow = event.data;
 
     if (slideshow) {
         selectedSlideshow.value = slideshow;
-
+        if (lockedID.value) {
+            sendModeratorAndHomeMessage({
+                'event_type': 'unlock',
+                'command': 'unlock_slideshow',
+                'slideshow_id': lockedID.value,
+                'locker_id': props.moderatorClientId
+            })
+        }
+        if (select) {
+            sendModeratorAndHomeMessage({
+                'event_type': 'lock',
+                'command': 'lock_slideshow',
+                'slideshow_id': slideshow.id,
+                'locker_id': props.moderatorClientId
+            })
+            lockedID.value = slideshow.id
+        }
         if (slideshow.slides) {
             selectedOrder.value = slideshow.slides.map((slide: any) => ({
                 id: String(slide.id ?? ''),
@@ -67,30 +107,62 @@ function onRowClick(event: any) {
                 description: slide.description,
                 uniqueId: `${slide.id}-init-${Math.random().toString(36).substring(2, 11)}`
             }));
-        } else {
-            selectedOrder.value = [];
         }
     }
+}
+
+const onRowSelect = (event: any) => onRowClick(event, true)
+const onRowUnselect = (event: any) => onRowClick(event, false)
+
+function onRowEditInit(event: any) {
+    sendModeratorAndHomeMessage({
+        'event_type': 'lock',
+        'command': 'lock_slideshow',
+        'slideshow_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = event.data.id
+}
+
+function onRowEditCancel(event: any) {
+    sendModeratorAndHomeMessage({
+        'event_type': 'unlock',
+        'command': 'unlock_slideshow',
+        'slideshow_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = null
 }
 
 function onRowEditSaveSlideshow(event: any) {
     const { id, name, slides } = event.newData;
 
-    if (name === event.data.name) {
-        toast.add({ severity: 'warn', summary: 'Warning', detail: 'New and old filenames are identical', life: 3000 });
-        return;
+    if (name.trim() === event.data.name) {
+        toast.add({ severity: 'warn', summary: 'Warning', detail: t('moderator.names_are_identical'), life: 4000 });
+    } else if (name.trim() === "") {
+        toast.add({ severity: 'error', summary: 'Error', detail: t('moderator.name_is_empty'), life: 4000 });
+    } else if (slideshows.value.some(s => s.name === name.trim())) {
+        toast.add({ severity: 'error', summary: 'Error', detail: t('moderator.participants_slideshow') + t('moderator.name_already_exists'), life: 4000 });
+    } else {
+        updateSlideshow(id, { name, slides })
+            .then((response) => {
+                toast.add({ severity: 'success', summary: 'Success', detail: t('moderator.participants_slideshow') + ' updated successfully', life: 3000 });
+                slideshows.value[event.index] = response.data.slideshow;
+                fetchSlideshows();
+            })
+            .catch((error) => {
+                toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update ' + t('moderator.participants_slideshow'), life: 3000 });
+                console.error(error)
+            });
     }
 
-    updateSlideshow(id, { name, slides })
-        .then((response) => {
-            toast.add({ severity: 'success', summary: 'Success', detail: 'Slideshow updated successfully', life: 3000 });
-            slideshows.value[event.index] = response.data.slideshow;
-            fetchSlideshows();
-        })
-        .catch((error) => {
-            toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update slideshow', life: 3000 });
-            console.error(error)
-        });
+    sendModeratorAndHomeMessage({
+        'event_type': 'unlock',
+        'command': 'unlock_slideshow',
+        'slideshow_id': event.data.id,
+        'locker_id': props.moderatorClientId
+    })
+    lockedID.value = null
 }
 
 
@@ -145,7 +217,7 @@ function onAddSlideshow() {
     });
 }
 
-const onPlaySlideshow = async (slideshow: Slideshow) => {
+async function onPlaySlideshow(slideshow: Slideshow) {
     const slideshowId = slideshow.id;
     if (slideshowId === undefined) {
         console.error("Error starting slideshow: no valid slideshow id");
@@ -158,8 +230,8 @@ const onPlaySlideshow = async (slideshow: Slideshow) => {
     if (selected) {
         for (const participant of selected) {
             console.log(`Starting slideshow for participant seat: ${participant.id}`);
-            await startSlideshow(slideshow, participant.id);
-            updateLiveParticipantsSlideshow({
+            startSlideshow(slideshow, participant.id);
+            updateLiveParticipantsSlideshows({
                 participant_seat: participant.id,
                 slideshow_id: slideshow.id,
                 current_slide_index: 0
@@ -231,6 +303,12 @@ const removeItem = (index: number) => {
 const handleDragStart = (item) => {
     // Track if needed, but actual drag setup happens in child
 };
+
+// Apply built-in PrimeVue disabled styling or a custom class
+const rowClass = (data) => {
+    return [{ 'p-disabled': slideshowLockedBySomeoneElse(data.id, props.moderatorClientId) }];
+};
+
 </script>
 
 
@@ -261,9 +339,10 @@ const handleDragStart = (item) => {
                 <SplitterPanel class="sub-panel" :size="colLeftSize">
                     <h2 class="dashboard_label">{{ $t('moderator.nav.participants_slideshow') }}</h2>
                     <DataTable :value="slideshows" dataKey="id" editMode="row" scrollable scrollHeight="flex"
-                        @row-edit-save="onRowEditSaveSlideshow" @row-click="onRowClick" responsiveLayout="scroll"
-                        class="my-table" v-model:editingRows="editingRows" v-model:selection="selectedSlideshow"
-                        selectionMode="single">
+                        @row-edit-save="onRowEditSaveSlideshow" @row-edit-cancel="onRowEditCancel" @row-edit-init="onRowEditInit"
+                        @row-select="onRowSelect" @row-unselect="onRowUnselect"
+                        responsiveLayout="scroll" class="my-table" v-model:editingRows="editingRows"
+                        v-model:selection="selectedSlideshow" :rowClass="rowClass" selectionMode="single">
 
                         <Column field="name" header="">
                             <template #editor="slotProps">

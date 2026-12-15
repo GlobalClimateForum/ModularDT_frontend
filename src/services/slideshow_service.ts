@@ -40,11 +40,10 @@ export const deleteSlideshow = (id: number) => api.delete(`/slideshows/${id}/`);
 
 export const updateLiveSlideshow = (liveslideshow) => api.patch("/liveslideshow/", liveslideshow);
 
-export const startSlideshow = async (slideshow: Slideshow, participantseat: number) => {
+export const startSlideshow = (slideshow: Slideshow, participantseat: number) => {
     try {
-        await sendParticipantMessage(participantseat, {
+        sendParticipantMessage(participantseat, {
           event_type: "start_slideshow",
-          receiver: participantseat,
           slideshow_id: slideshow.id,
           slides: slideshow.slides
         });
@@ -54,11 +53,11 @@ export const startSlideshow = async (slideshow: Slideshow, participantseat: numb
     }
 }
 
-export const stopSlideshow = async (participantseat: number) => {
+export const stopSlideshow = (participantseat: number) => {
     try {
-        const response = await sendParticipantMessage(participantseat, {
-          event_type: "stop_slideshow",
-          receiver: participantseat
+        sendParticipantMessage(participantseat, {
+          event_type: "stop",
+          command: "stop_slideshow"
         });
         console.log("Slideshow stopped for participant seat ", participantseat);
     } catch (error) {

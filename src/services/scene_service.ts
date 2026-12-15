@@ -15,7 +15,7 @@ export type ScenePayload = Omit<Scene, "id" | "created_at" | "updated_at">;
 
 export const getScenes = () => api.get("/scenes/");
 export const getScene = (id: number) => api.get(`/scenes/${id}/`);
-export async function storeScene(scene: Omit<Scene, "id" | "created_at" | "updated_at">): Promise<{ id: number; }> {
+export async function createScene(scene: Omit<Scene, "id" | "created_at" | "updated_at">): Promise<{ id: number; }> {
   const message = {
     ...scene,
     slide_positions: scene.slides.map(slide => ({

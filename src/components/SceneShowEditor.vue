@@ -18,7 +18,7 @@ import { updatePresentation, deletePresentation, savePresentation } from "@/serv
 import type { Presentation } from "@/services/presentation_service"
 import { useFilteredScenes } from '@/globals/filters';
 import { useItemDeletion } from '@/generics/deleteItem'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { sendStartLivePresentation } from '@/services/live_presentation_service'
 import { startPresentation, updateMonitors } from '@/globals/live_presentation';
 import { existingTags, selectedTagsInSceneShowEditor, collectAllExistingTags } from '@/globals/tags';
@@ -186,7 +186,7 @@ function onPlayPresentation(presentation: Presentation) {
     sendStartLivePresentation()
     startPresentation(presentation.id)
     updateMonitors();
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "start",
         command: "start_scenceshow",
         presentationid: presentation.id

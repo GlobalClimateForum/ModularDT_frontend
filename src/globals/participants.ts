@@ -15,16 +15,6 @@ export function fetchParticipants() {
     });
 }
 
-// Fetch participants from the backend and update the reactive variable
-export async function asyncFetchParticipants() {
-    try {
-        const response = await getParticipants()
-        participants.value = response.data.participants;
-    } catch (error) {
-        console.error("Error asynchronous fetching participants:", error);
-    }
-}
-
 // no fetching
 export function updateParticipantsByParticipant(updatedParticipant: Participant) {
     const index = participants.value.findIndex(p => p.id === updatedParticipant.id);

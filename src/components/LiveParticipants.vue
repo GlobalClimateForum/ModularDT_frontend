@@ -6,13 +6,13 @@ import Message from 'primevue/message'
 import Button from 'primevue/button';
 import { type ParameterChange } from '@/services/parameterstore_service'
 import parameterStore from '@/services/parameterstore_service'
-import { liveParticipantsSlideshow } from '@/globals/live_participant_slideshows';
+import { liveParticipantsSlideshows } from '@/globals/live_participant_slideshows';
 import { type liveParticipantSlideshow } from '@/globals/live_participant_slideshows';
 import { slideshows } from '@/globals/slideshows';
 import { participants } from '@/globals/participants';
 import SlideView from '@/components/SlideView.vue';
 import { stopSlideshow } from "@/services/slideshow_service";
-import { deleteLiveParticipantsSlideshow } from '@/globals/live_participant_slideshows';
+import { removeLiveParticipantsSlideshow } from '@/globals/live_participant_slideshows';
 import { participantParameters } from '@/globals/participant_parameters';
 
 
@@ -49,14 +49,14 @@ function getCurrentSlide(lps: liveParticipantSlideshow) {
 
 async function stopSingleParticipantSlideshow(lps: liveParticipantSlideshow) {
     await stopSlideshow(lps.participant_seat);
-    deleteLiveParticipantsSlideshow(lps);
+    removeLiveParticipantsSlideshow(lps);
 }
 
 async function stopAllParticipantSlideshows() {
-    for (const participants_slideshow of liveParticipantsSlideshow.value) {
+    for (const participants_slideshow of liveParticipantsSlideshows.value) {
         await stopSlideshow(participants_slideshow.participant_seat);
     }
-    liveParticipantsSlideshow.value = []
+    liveParticipantsSlideshows.value = []
 }
 </script>
 
@@ -82,7 +82,7 @@ async function stopAllParticipantSlideshows() {
                                 <col class="content-column">
                             </colgroup>
                             <tbody>
-                                <tr v-for="participants_slideshow in liveParticipantsSlideshow"
+                                <tr v-for="participants_slideshow in liveParticipantsSlideshows"
                                     :key="participants_slideshow.participant_seat">
                                     <td class="slide-column">
                                         <div class="slideshow-card">

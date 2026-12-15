@@ -10,7 +10,7 @@ import { settings } from '@/globals/settings'
 import { dialogService } from '@/services/dialog_service';
 import { useWhatYouSeeOnMonitors, liveSlidesOnMonitors } from '@/globals/live_presentation';
 import { updateMonitorStatesFromGriddedSlides, changeSlideOnOneMonitor } from '@/services/monitor_service'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { backgroundSlideMonitor } from "@/globals/background"
 import { selectedSlideInLiveSlides } from "@/globals/slides"
 import { selectedTagsInLiveSlides } from "@/globals/tags"
@@ -35,7 +35,7 @@ function putLiveSlideOnMonitor(index: number, slide: Slide) {
 }
 
 function updateLiveSlides(index: number, slide: Slide) {
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "update",
         command: "update_liveslides",
         slide: slide.id,
@@ -68,7 +68,7 @@ async function onSendSlideToMultipleMonitors(slide: Slide | null) {
 function removeLiveSlide(index: number) {
     liveSlidesOnMonitors.value[index] = null
     changeSlideOnOneMonitor(whatYouSeeOnMonitors.value[index], index + 1);
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "remove",
         command: "remove_liveslide",
         slide_index: index
@@ -78,7 +78,7 @@ function removeLiveSlide(index: number) {
 function removeAllLiveSlides() {
     liveSlidesOnMonitors.value.fill(null);
     updateMonitorStatesFromGriddedSlides(whatYouSeeOnMonitors);
-    sendModeratorMessage({
+    sendModeratorAndHomeMessage({
         event_type: "remove",
         command: "remove_liveslide",
         slide_index: "all"

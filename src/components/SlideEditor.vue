@@ -27,7 +27,7 @@ import { identifyLayoutType } from '@/globals/slide_layout'
 import '@/assets/main.css'
 import { useItemUpdate } from '@/generics/updateItem'
 import { useItemSave } from '@/generics/saveItem'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 // components
 import LayoutEditor from '@/components/LayoutEditor.vue'
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -50,12 +50,17 @@ const SECTION_BG_COLOR_EDITING: Record<string, boolean> = {
     ipanel: true,
     custom: false,
 }
+
 // Define Input Proerties
 const props = defineProps({
     slide: {
         type: Object as () => Slide | null,
         required: false,
         default: null
+    },
+    moderatorClientId: {
+        type: String,
+        default: ""
     },
     name_edit_enabled: {
         type: Boolean,
@@ -71,6 +76,8 @@ const slideSections = ref<EditorSection[]>([]) // Track the sections of the curr
 const sectionWidths = ref<number[]>([1.0]) // Track the width fractions of each section (default to 1.0 for a single section = fullscreen)
 const showFrame = ref<boolean>(false) // Track whether to show the frame around the slide preview
 const showSectionID = ref<boolean>(false) // Track whether to show the section ID overlay on the slide preview
+
+const lockedID = ref<number | null>(null)
 
 const slideName = ref<string>("");
 const nameExists = computed(() => {
@@ -138,6 +145,18 @@ onMounted(() => {
     draftExists.value = hasDraft(currentSlide.value.id)
     if (props.slide) {
         slideName.value = props.slide.name
+        if (props.slide.id) {
+            lockedID.value = props.slide.id
+            sendModeratorAndHomeMessage({
+                'event_type': 'lock',
+                'command': 'lock_slide',
+                'slide_id': lockedID.value,
+                'locker_id': props.moderatorClientId
+            })
+        }
+    }
+    if (props.slide) {
+        slideName.value = props.slide.name
     }
 });
 
@@ -148,6 +167,14 @@ onBeforeUnmount(() => {
         const draftSlide = serializeCurrentSlide()
         const draftSections = serializeCurrentSections()
         saveDraft(draftSlide, draftSections)
+    }
+    if (lockedID.value) {
+        sendModeratorAndHomeMessage({
+            'event_type': 'unlock',
+            'command': 'unlock_slide',
+            'slide_id': lockedID.value,
+            'locker_id': props.moderatorClientId
+        })
     }
 })
 
@@ -413,6 +440,16 @@ function clearEditor() {
     sectionWidths.value = [1.0] // Reset to a single section with full width
     layout.value = 'fullscreen' // Reset layout to fullscreen
     currentSectionIndex.value = 0 // Reset to the first section
+
+    if (lockedID.value) {
+        lockedID.value = null
+        sendModeratorAndHomeMessage({
+            'event_type': 'unlock',
+            'command': 'unlock_slide',
+            'slide_id': lockedID.value,
+            'locker_id': props.moderatorClientId
+        })
+    }
 }
 
 function loadDraftToEditor(slideID?: number | undefined | null) {
@@ -463,16 +500,16 @@ async function confirmedUpdateSlide(id: number) {
     slideToSave.id = id
     const updated = await onConfirmedUpdateItem("slide", updateSlide, slideToSave, serializeCurrentSections())
     if (updated) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "update",
             command: "update_slide",
             slideid: id
         })
 
-        currentSlide.value.sections = slideSections.value
-        // Is this necessary?
-        // applySavedSlide(currentSlide.value)
 
+        currentSlide.value.sections = slideSections.value
+
+        // we send the updated slide directly to the monitor (and not via the moderator) because of efficiency
         updateSlideOnAllMonitors(currentSlide.value)
         updateSlideViews(currentSlide.value)
         edited.value = false
@@ -484,16 +521,15 @@ async function storeSlide() {
     slideToSave.name = slideName.value
     const saved = await onSaveItem("slide", saveSlide, slideToSave, serializeCurrentSections())
     if (saved) {
-        sendModeratorMessage({
+        sendModeratorAndHomeMessage({
             event_type: "add",
             command: "add_slide",
             slideid: saved
         })
 
         currentSlide.value.sections = slideSections.value
-        // Is this necessary?
-        //applySavedSlide(currentSlide.value)
 
+        // we send the updated slide directly to the monitor (and not via the moderator) because of efficiency
         updateSlideOnAllMonitors(currentSlide.value)
         updateSlideViews(currentSlide.value)
         edited.value = false
@@ -545,12 +581,12 @@ function onSaveSlide() {
                     <template v-if="edited">
                         Unsaved Changes.
                         <span style="font-weight: normal">Last saved {{ formatDate(currentSlide.updated_at)
-                            }}</span>
+                        }}</span>
                     </template>
                     <template v-else>
                         No unsaved changes.
                         <span style="font-weight: normal">Last saved {{ formatDate(currentSlide.updated_at)
-                            }}</span>
+                        }}</span>
                     </template>
                 </template>
             </Message>

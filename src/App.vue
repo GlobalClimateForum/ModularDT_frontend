@@ -8,7 +8,7 @@ import ProgressSpinner from 'primevue/progressspinner'
 import { useI18n } from 'vue-i18n'
 // globals and services
 import { fetchSettings, settings } from '@/globals/settings'
-import { fetchGlobalParameter, globalParameters } from '@/globals/global_parameters';
+import { fetchGlobalParameters, globalParameters } from '@/globals/global_parameters';
 import { syncLanguageParameter } from '@/services/global_parameter_service';
 import { useParameterStore } from '@/services/parameterstore_service';
 import { fetchScenes } from '@/globals/scenes';
@@ -74,7 +74,7 @@ watch(
 
 onBeforeMount(async () => {
   await fetchSettings();
-  await fetchGlobalParameter();
+  await fetchGlobalParameters();
 
   globalParameters.value.map((param) => {
     paramstore.set({

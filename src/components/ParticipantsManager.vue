@@ -18,8 +18,7 @@ import { settings } from '@/globals/settings';
 import { type Participant, updateParticipant, createParticipant, deleteParticipant, sendParticipantsMessage } from "@/services/participant_service";
 import { type StyleName, makeStyle, avatarUri as buildAvatarUri } from '@/services/avatar_service';
 import { participants } from '@/globals/participants';
-import { sendModeratorMessage } from '@/services/moderator_service';
-import { sendHomeMessage } from '@/services/home_service';
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service';
 
 const { onSaveItem } = useItemSave();
 
@@ -69,24 +68,14 @@ async function persist(participant: Participant) {
   if (!participant.id) {
     const saved = await onSaveItem("participant", createParticipant, participant)
     if (saved) {
-      sendModeratorMessage({
-        event_type: "add",
-        command: "add_participant",
-        participantid: saved
-      })
-      sendHomeMessage({
+      sendModeratorAndHomeMessage({
         event_type: "add",
         command: "add_participant",
         participantid: saved
       })
     }
   } else {
-    sendModeratorMessage({
-      event_type: "update",
-      command: "update_participant",
-      participantid: participant.id
-    })
-    sendHomeMessage({
+    sendModeratorAndHomeMessage({
       event_type: "update",
       command: "update_participant",
       participantid: participant.id
@@ -118,12 +107,7 @@ function onRowEditDelete(event: { data: Participant; index: number }) {
     return;
   } else {
     deleteParticipant(participant.id)
-    sendModeratorMessage({
-      event_type: "delete",
-      command: "delete_participant",
-      participantid: participant.id
-    })
-    sendHomeMessage({
+    sendModeratorAndHomeMessage({
       event_type: "delete",
       command: "delete_participant",
       participantid: participant.id

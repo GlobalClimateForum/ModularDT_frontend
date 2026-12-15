@@ -12,7 +12,7 @@ import parameterStore from '@/services/parameterstore_service'
 import { useWebsocketService } from '@/services/websocket_service'
 import { backgroundSlideMonitor } from '@/globals/background';
 // import { slides, fetchSlides } from '@/globals/slides'
-import { sendModeratorMessage } from '@/services/moderator_service'
+import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { useParameterStore } from '@/services/parameterstore_service';
 import '@/assets/main.css'
 import { API_BASE_URL } from '@/config'
@@ -93,7 +93,7 @@ function getSlideMode(sections: SlideSection[]): string {
 }
 
 function sendModeratorAMonitorRequest(monitorid: string) {
-  sendModeratorMessage({
+  sendModeratorAndHomeMessage({
     event_type: "request",
     command: "request_from_monitor",
     monitorid: monitorid
