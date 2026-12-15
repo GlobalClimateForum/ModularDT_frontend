@@ -182,7 +182,7 @@ function onTagAdded(addedTag: string) {
                 </SplitterPanel>
                 <SplitterPanel class="sub-panel" :size="colRightSize">
                     <SceneView v-if="selectedSceneInSceneManager" :preview="true" :key="selectedSceneInSceneManager.id"
-                        :scene="selectedSceneInSceneManager" :showframe="false" class="scene-preview" />
+                        :scene="selectedSceneInSceneManager" :showframe="false" class="scene-preview" mode="grid" />
                     <TagView v-if="selectedSceneInSceneManager"
                         :item="selectedSceneInSceneManager ? selectedSceneInSceneManager : null"
                         :onAddTagApi="addTagToScene" :onRemoveTagApi="removeTagFromScene" @tagRemoved="onTagRemoved"
