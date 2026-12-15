@@ -468,7 +468,7 @@ async function confirmedUpdateSlide(id: number) {
             command: "update_slide",
             slideid: id
         })
-        
+
         currentSlide.value.sections = slideSections.value
         // Is this necessary?
         // applySavedSlide(currentSlide.value)
@@ -515,6 +515,47 @@ function onSaveSlide() {
 
     <div class="slide-creator-container">
 
+        <div class="dashboard-header">
+
+            <div>
+                <SaveItemLine v-model:inp_itemname="slideName" :all_items="ref(slides)"
+                    :name_edit_enabled="name_edit_enabled" :placeholder="$t('moderator.enter_slide_name')"
+                    :already_taken_message="$t('moderator.slide') + $t('moderator.name_already_exists')"
+                    @save="onSaveSlide"></SaveItemLine>
+            </div>
+
+            <Button outlined :label="$t('moderator.clear')" @click="clearEditor()" size="small">
+                <template #icon>
+                    <i class="material-symbols-outlined">delete</i>
+                </template>
+            </Button>
+
+
+            <Button @click="loadDraftToEditor()" label="Load Draft" size="small" v-if="draftExists">
+                <template #icon>
+                    <i class="material-symbols-outlined">edit_note</i>
+                </template>
+            </Button>
+
+            <Message size="small" :closable="false" :severity="edited ? 'warn' : 'info'">
+                <template #icon>
+                    <i class="material-symbols-outlined">info</i>
+                </template>
+                <template #default>
+                    <template v-if="edited">
+                        Unsaved Changes.
+                        <span style="font-weight: normal">Last saved {{ formatDate(currentSlide.updated_at)
+                            }}</span>
+                    </template>
+                    <template v-else>
+                        No unsaved changes.
+                        <span style="font-weight: normal">Last saved {{ formatDate(currentSlide.updated_at)
+                            }}</span>
+                    </template>
+                </template>
+            </Message>
+        </div>
+
         <!-- Editor -->
         <Splitter :gutter-size="2" class="dashboard">
 
@@ -522,46 +563,7 @@ function onSaveSlide() {
 
                 <h1 class="dashboard_label">Slide Editor</h1>
 
-                <div>
-                    <SaveItemLine v-model:inp_itemname="slideName" :all_items="ref(slides)"
-                        :name_edit_enabled="name_edit_enabled" :placeholder="$t('moderator.enter_slide_name')"
-                        :already_taken_message="$t('moderator.slide') + $t('moderator.name_already_exists')"
-                        @save="onSaveSlide"></SaveItemLine>
-                </div>
 
-                <div class="dashboard-header">
-
-                    <Button outlined :label="$t('moderator.clear')" @click="clearEditor()" size="small">
-                        <template #icon>
-                            <i class="material-symbols-outlined">delete</i>
-                        </template>
-                    </Button>
-
-
-                    <Button @click="loadDraftToEditor()" label="Load Draft" size="small" v-if="draftExists">
-                        <template #icon>
-                            <i class="material-symbols-outlined">edit_note</i>
-                        </template>
-                    </Button>
-
-                    <Message size="small" :closable="false" :severity="edited ? 'warn' : 'info'">
-                        <template #icon>
-                            <i class="material-symbols-outlined">info</i>
-                        </template>
-                        <template #default>
-                            <template v-if="edited">
-                                Unsaved Changes.
-                                <span style="font-weight: normal">Last saved {{ formatDate(currentSlide.updated_at)
-                                }}</span>
-                            </template>
-                            <template v-else>
-                                No unsaved changes.
-                                <span style="font-weight: normal">Last saved {{ formatDate(currentSlide.updated_at)
-                                }}</span>
-                            </template>
-                        </template>
-                    </Message>
-                </div>
 
                 <div class="section-editor inset-control">
 
