@@ -6,7 +6,7 @@ import { getPresentations } from "@/services/presentation_service";
 export const presentations = ref<Presentation[]>([]);
 
 // Fetch presentations from the backend and update the reactive variable
-export function fetchPresentations() {
+export async function fetchPresentations() {
     return getPresentations().then(response => {
         presentations.value = response.data.presentations;
     }).catch(error => {
