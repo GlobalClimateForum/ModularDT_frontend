@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vue-stuff
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, computed, onBeforeUnmount } from 'vue';
 import Splitter from 'primevue/splitter'
 import SplitterPanel from 'primevue/splitterpanel'
 import Button from 'primevue/button'
@@ -85,7 +85,7 @@ onMounted(() => {
     }
 });
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
     if (lockedID.value) {
         sendModeratorAndHomeMessage({
             'event_type': 'unlock',
@@ -135,7 +135,6 @@ async function saveScene() {
     const validSlidesWithPositions = scene.value.map((s, index) => s ? { ...s, position: index + 1 } : null)
         .filter((s): s is (Slide & { position: number }) => s !== null);
 
-    console.log("validSlidesWithPositions: ", validSlidesWithPositions)
     const scene_ = {
         name: scenename.value,
         description: "",
@@ -149,6 +148,13 @@ async function saveScene() {
             event_type: "add",
             command: "add_scene",
             sceneid: saved
+        })
+        lockedID.value = saved
+        sendModeratorAndHomeMessage({
+            'event_type': 'lock',
+            'command': 'lock_scene',
+            'scene_id': lockedID.value,
+            'locker_id': props.moderatorClientId
         })
     }
 }

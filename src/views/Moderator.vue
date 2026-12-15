@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vue-stuff
-import { onMounted, onUnmounted, onBeforeMount, ref, computed, Transition, provide, watch } from 'vue';
+import { onMounted, onUnmounted, onBeforeMount, ref, computed, Transition, provide, watch, type ComputedRef } from 'vue';
 import Splitter from 'primevue/splitter';
 import SplitterPanel from 'primevue/splitterpanel';
 import Button from 'primevue/button';
@@ -14,8 +14,7 @@ import type { Scene } from "@/services/scene_service"
 import { presentations } from '@/globals/presentations';
 import { useWhatYouSeeOnMonitors, livePresentationState } from '@/globals/live_presentation';
 import { useWebsocketService } from '@/services/websocket_service'
-import { sendModeratorMessage } from '@/services/moderator_service'
-import { sendHomeMessage } from '@/services/home_service'
+import { sendModeratorAndHomeMessage, sendModeratorMessage } from '@/services/moderator_service'
 import { useParameterStore } from '@/services/parameterstore_service';
 import { API_BASE_URL } from '@/config'
 import '@/assets/main.css'
@@ -55,6 +54,7 @@ const currentSlide = ref<Slide | null>(null);
 const currentScene = ref<Scene | null>(null);
 
 const moderatorClientId = Math.random().toString(36).substring(2, 16)
+const timer = ref();
 
 const dashboardViews = {
   slides: SlideManager,
@@ -206,7 +206,7 @@ onBeforeMount(() => {
   wsService.connect(channelId, socketUrl)
   wsService.on(channelId, 'message', onMessage)
   // request current moderator state from other clients
-  sendModeratorMessage({
+  sendModeratorAndHomeMessage({
     'event_type': 'request',
     'command': 'request_from_moderator',
     'moderator_client_id': moderatorClientId
@@ -215,22 +215,23 @@ onBeforeMount(() => {
     'event_type': 'start',
     'command': 'start_moderator'
   })
-  sendHomeMessage({
-    'event_type': 'request',
-    'command': 'request_from_moderator'
-  })
 })
 
 onMounted(() => {
   currentDashboard.value = 'slides';
+  timer.value = setInterval(() => {
+    reportThatYouAreAlive();
+    checkWhoIsAlive();
+  }, 3000);
 });
 
 // important: close the socket when the component is unmounted to avoid memory leaks
 onUnmounted(() => {
   wsService.off(channelId, 'message', onMessage)
   wsService.disconnect(channelId)
+  clearInterval(timer.value)
+  timer.value = null
 })
-
 
 
 function updateParticipantParameter(parameter_name: string, value: string) {
@@ -238,16 +239,38 @@ function updateParticipantParameter(parameter_name: string, value: string) {
   // for the participant are also rendered. If this function is missing the preview would crash.
   // However, in the moderator view this function does not have to do anything
 }
-
 provide('updateParticipantParameter', updateParticipantParameter);
 provide('SlideLink', SlideLink)
+
+const myParticipantName: ComputedRef<string> = computed<string>(() => {
+  // This is a Dummy for the Moderator view. In the slide preview the interactive slides
+  // for the participant are also rendered. If this function is missing the preview would crash.
+  return "participantName"
+})
+provide('myParticipantName', myParticipantName);
 
 function parameterStoreAsJSON() {
   return paramStore.asJSONString.value;
 }
-
 provide('parameterStoreAsJSON', parameterStoreAsJSON);
 
+function reportThatYouAreAlive() {
+  var now = new Date().getTime();
+  sendModeratorAndHomeMessage({
+    event_type: "report_alive",
+    command: "report_alive_moderator",
+    time: now,
+    moderator_id: moderatorClientId
+  })
+}
+
+function checkWhoIsAlive() {
+  sendModeratorAndHomeMessage({
+    event_type: "check_alive",
+    command: "check_alive_moderator",
+    moderator_id: moderatorClientId
+  })
+}
 
 function handleSlideEdit(slide: Slide) {
   currentSlide.value = slide

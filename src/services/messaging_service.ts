@@ -16,7 +16,7 @@ import { sendMonitorMessage, sendMonitorsMessage } from "./monitor_service";
 import { sendParticipantsMessage } from "./participant_service";
 import { startSlideshow } from "./slideshow_service";
 import type { GlobalParameter } from "./global_parameter_service";
-import { lockScene, lockSlide, lockSlideshow, sceneLocks, unlockScene, unlockSlide, unlockSlideshow } from "@/globals/locks";
+import { checkModeratorAlive, lockScene, lockSlide, lockSlideshow, setModeratorAlive, unlockScene, unlockSlide, unlockSlideshow } from "@/globals/locks";
 
 
 export async function handleMessage(data, moderatorClientId?: string, homeClientId?: string) {
@@ -61,7 +61,7 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
                 settingsFromJSON(data)
                 updateDataForMonitors()
                 updateDataForParticipants()
-                updateStateForHome()
+                // updateStateForHome()
             }
             if (data.command === 'update_participant') {
                 updateParticipantsByID(data.participantid)
@@ -222,6 +222,18 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
             }
             if (data.command === 'unlock_slideshow') {
                 unlockSlideshow(data.slideshow_id)
+            }
+        }
+
+        if (data.event_type === 'report_alive' || data.message) {
+            if (data.command === 'report_alive_moderator') {
+                setModeratorAlive(data.moderator_id, data.time)
+            }
+        }
+
+        if (data.event_type === 'check_alive' || data.message) {
+            if (data.command === 'check_alive_moderator') {
+                checkModeratorAlive()
             }
         }
     } catch (e) {

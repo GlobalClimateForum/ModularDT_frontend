@@ -123,7 +123,7 @@ export const getIPSlide = (slide_id: number) => api.get(`/slides/ipanels/${slide
 
 export const saveSlide = async (slide: Omit<Slide, "id" | "created_at" | "updated_at">, sections: Omit<SlideSection, "_key">[]) => {
     const response = await api.post("/slides/", { ...slide, sections });
-    return response.data;
+    return response.data.slide;
 }
 
 export const updateSlide = async (id: number, slide: Partial<SlidePayload>, sections: SlideSection[]) => {

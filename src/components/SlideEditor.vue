@@ -202,16 +202,6 @@ function loadSlide(slide?: Slide | null) {
     currentSectionIndex.value = 0
 }
 
-// Helper function to apply a saved slide to the currentSlide and slideSections
-/*function applySavedSlide(slide: Slide) {
-    ready = false
-    loadSlide(slide)
-    edited.value = false
-    nextTick(() => {
-        ready = true
-    })
-}*/
-
 // Serializes the current slide into a format suitable for saving to the server
 function serializeCurrentSlide(): Omit<Slide, 'sections'> {
     return {
@@ -520,11 +510,20 @@ async function storeSlide() {
     const slideToSave = serializeCurrentSlide()
     slideToSave.name = slideName.value
     const saved = await onSaveItem("slide", saveSlide, slideToSave, serializeCurrentSections())
+    console.log("saved: ", saved)
     if (saved) {
         sendModeratorAndHomeMessage({
             event_type: "add",
             command: "add_slide",
             slideid: saved
+        })
+
+        lockedID.value = saved
+        sendModeratorAndHomeMessage({
+            'event_type': 'lock',
+            'command': 'lock_slide',
+            'slide_id': lockedID.value,
+            'locker_id': props.moderatorClientId
         })
 
         currentSlide.value.sections = slideSections.value
