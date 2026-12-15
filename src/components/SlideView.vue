@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import type { Slide, SlideSection } from '@/services/slide_service';
 import { defineAsyncComponent } from 'vue'
-import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, watch, computed, onMounted, onBeforeUnmount, watchEffect } from 'vue';
 import { basemaps } from '@/utils/map_utils';
+import { requestThumbnail } from '@/globals/slide_capture';
 
 // -- Inputs -- 
 // Props definition with default values for optional props
@@ -14,8 +15,9 @@ const props = withDefaults(defineProps<{
     previewBackground?: boolean,
     showframe?: boolean,
     showSectionID?: boolean,
-    shadow?: boolean
-    basemap?: keyof typeof basemaps
+    shadow?: boolean,
+    basemap?: keyof typeof basemaps,
+    thumbnail?: boolean,
 }>(), {
     sections: () => [],
 })
@@ -23,6 +25,7 @@ const props = withDefaults(defineProps<{
 const sectionContents = computed(() => props.sections);
 const sectionWidths = computed(() => props.sections.map(section => section.width_fraction));
 const previewBackground = computed(() => props.previewBackground ?? false);
+const showImage = computed(() => props.thumbnail && !!props.slide?.thumbnail_url);
 
 // -- Re-Rendering -- 
 // A reference to trigger re-rendering of sections when their content or widths change
@@ -32,6 +35,14 @@ watch(
     () => { sectionRenderKey.value += 1; },
     { deep: true, immediate: true }
 ); // The watcher listens for changes in sectionContents, sectionWidths, and showframe to update the sectionRenderKey
+
+watch(
+    () => [props.thumbnail, props.slide?.id, props.slide?.updated_at],
+    () => {
+        if (props.thumbnail && props.slide) requestThumbnail(props.slide);
+    },
+    { immediate: true }
+);
 
 // -- Dynamic Component Mapping --
 // Mapping of view types to their corresponding components for dynamic rendering - TODO: Get from Backend (db)
@@ -104,41 +115,66 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
                 transformOrigin: 'top left'
             }">
 
-                <!-- dynamic component rendering slide sections based on their view_type -->
-                <component v-for="(section, index) in sectionContents" :key="`${section.view_type}-${index}`"
-                    :is="componentsMap[section.view_type]" :slide="props.slide" :section="section"
-                    :sectionWidth="sectionWidths[index]" :basemap="props.basemap" :targetSlide="props.targetSlide"
-                    :preview="props.preview" class="section-component" />
+                <img v-if="showImage" :src="props.slide!.thumbnail_url!" class="thumbnail-image" alt=""
+                    draggable="false" />
 
-                <template v-if="props.showframe">
-                    <div v-for="(w, i) in sectionWidths" :key="`frame-${i}`" class="frame-overlay" :style="{
-                        left: sectionOffsets[i] * 100 + '%',
-                        width: w * 100 + '%',
-                        boxShadow: `inset 0 0 0 ${2 / autoScale}px red`,
-                    }" />
-                </template>
+                <div v-else-if="props.thumbnail" class="thumbnail-placeholder">
+                    {{ props.slide?.name }}
+                </div>
 
-                <template v-if="props.showSectionID">
-                    <div v-for="(section, i) in sectionContents" :key="`id-${i}`" class="frame-overlay" :style="{
-                        left: sectionOffsets[i] * 100 + '%',
-                        width: sectionWidths[i] * 100 + '%',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        pointerEvents: 'none'
-                    }">
-                        <div class="section-id-indicator">
-                            {{ section.id }}
+                <template v-else>
+                    <!-- dynamic component rendering slide sections based on their view_type -->
+                    <component v-for="(section, index) in sectionContents" :key="`${section.view_type}-${index}`"
+                        :is="componentsMap[section.view_type]" :slide="props.slide" :section="section"
+                        :sectionWidth="sectionWidths[index]" :basemap="props.basemap" :targetSlide="props.targetSlide"
+                        :preview="props.preview" class="section-component" />
+
+                    <template v-if="props.showframe">
+                        <div v-for="(w, i) in sectionWidths" :key="`frame-${i}`" class="frame-overlay" :style="{
+                            left: sectionOffsets[i] * 100 + '%',
+                            width: w * 100 + '%',
+                            boxShadow: `inset 0 0 0 ${2 / autoScale}px red`,
+                        }" />
+                    </template>
+
+                    <template v-if="props.showSectionID">
+                        <div v-for="(section, i) in sectionContents" :key="`id-${i}`" class="frame-overlay" :style="{
+                            left: sectionOffsets[i] * 100 + '%',
+                            width: sectionWidths[i] * 100 + '%',
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            pointerEvents: 'none'
+                        }">
+                            <div class="section-id-indicator">
+                                {{ section.id }}
+                            </div>
                         </div>
-                    </div>
+                    </template>
                 </template>
-
             </div>
         </div>
     </div>
 </template>
 
 <style scoped>
+.thumbnail-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.thumbnail-placeholder {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    font-size: 64px;
+    /* the container is full slide size, then scaled down */
+    color: var(--p-surface-500);
+    background: var(--p-surface-100);
+}
+
 .slide-outer {
     width: 100%;
     height: 100%;

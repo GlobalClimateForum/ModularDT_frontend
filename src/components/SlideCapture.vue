@@ -139,8 +139,8 @@ watch(captureSlide, async (slide) => {
 .capture-host {
     position: fixed;
     top: 0;
-    left: 0;
-    z-index: 9999;
+    left: -100000px;
+    pointer-events: none;
 }
 
 .capture-preview {
