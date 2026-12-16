@@ -118,7 +118,7 @@ function applyParameterChange(slide: Slide, change: ParameterChange | undefined)
 }
 
 function updateSettings(data) {
-  settingsFromJSON(data) 
+  settingsFromJSON(data)
 }
 
 const handleMessage = (data) => {
@@ -158,15 +158,17 @@ const handleMessage = (data) => {
       }
     }
 
-    if (data.event_type === 'settings_update' || data.message) {
-      updateSettings(data)
-    }
+    if (data.event_type === 'update' || data.message) {
+      if (data.command === 'update_settings' || data.message) {
+        updateSettings(data)
+      }
+      if (data.command === 'update_presentation_state' || data.message) {
+        //updateSettings(data)
+        livePresentationActive.value = data.presentation.livePresentationActive
+        currentSlide.value = data.presentation.slide
+      }
+        }
 
-    if (data.event_type === 'data_update' || data.message) {
-      //updateSettings(data)
-      livePresentationActive.value = data.presentation.livePresentationActive
-      currentSlide.value = data.presentation.slide
-    }
   } catch (e) {
     console.error('Error processing WebSocket message:', e)
   }
@@ -180,7 +182,8 @@ const handleMessage = (data) => {
   </div>
   <div v-if="currentSlide === null" style="position: relative; width: 100vw; height: 100vh; overflow: hidden;">
     <div v-if="!livePresentationActive" class="welcome show-bg-text">
-      <div v-if="settings.background_monitor_slide_on_welcome_screens && backgroundSlideMonitor" class="background-slide">
+      <div v-if="settings.background_monitor_slide_on_welcome_screens && backgroundSlideMonitor"
+        class="background-slide">
         <SlideView :preview="false" :slide="backgroundSlideMonitor" :showframe="false"
           :sections="backgroundSlideMonitor.sections ?? []" />
       </div>

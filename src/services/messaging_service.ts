@@ -59,7 +59,7 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
             }
             if (data.command === 'update_settings') {
                 settingsFromJSON(data)
-                updateDataForMonitors()
+                updateDataForMonitors(data)
                 updateDataForParticipants()
                 // updateStateForHome()
             }
@@ -244,7 +244,8 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
 // 
 function updateDataForMonitor(monitorid: string) {
     sendMonitorMessage(Number(monitorid), {
-        'event_type': 'data_update',
+        'event_type': 'update',
+        'command': 'update_presentation_state',
         'presentation': {
             'livePresentationActive': livePresentationState.value.active,
             'liveSlidesActive': liveSlidesActive.value,
@@ -253,10 +254,11 @@ function updateDataForMonitor(monitorid: string) {
     })
 }
 
-function updateDataForMonitors() {
+function updateDataForMonitors(data) {
     sendMonitorsMessage({
-        'event_type': 'update_settings',
-        ...stateAsJSON()
+        'event_type': 'update',
+        'command': 'update_settings',
+        'settings': data.settings
     })
     for (let i = 1; i <= settings.value.number_of_screens; ++i) {
         updateDataForMonitor(i.toString())
@@ -274,11 +276,11 @@ function updateDataForParticipant(participantseat: string) {
     }
 }
 
-function updateDataForParticipants() {
+function updateDataForParticipants(data) {
     sendParticipantsMessage({
         'event_type': 'update',
         'command': 'update_settings',
-        ...stateAsJSON()
+        'settings': data.settings
     })
     for (let participant of seatedParticipants.value) {
         if (participant.seat !== null) {
