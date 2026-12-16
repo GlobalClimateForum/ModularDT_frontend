@@ -349,7 +349,7 @@ function copyParameterStoreToClipboard() {
             <ContentServerStatus />
             <div class="label-container">
               <label for="cs_url">{{ $t('moderator.settings.cs_url') }}</label>
-              <InputText id="cs_url" v-model.trim="settings.cs_url" type="text" fluid required />
+              <InputText id="cs_url" v-model.trim="settings.cs_url" type="text" fluid required @update:modelValue="updateAllSettings()"/>
             </div>
           </div>
         </div>
