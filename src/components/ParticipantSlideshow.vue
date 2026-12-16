@@ -24,7 +24,7 @@ import { participants } from '@/globals/participants';
 import { updateLiveParticipantsSlideshows } from '@/globals/live_participant_slideshows';
 import { useItemDeletion } from '@/generics/deleteItem'
 import { selectedTagsInParticipantSlideshow } from '@/globals/tags'
-import { filterLogicParticipantSlideshow, filtersParticipantSlideshow } from '@/globals/filters';
+import { filterLogicParticipantSlideshow, filterLogicParticipantSlideshowKeywords, filterLogicParticipantSlideshowTags, filtersParticipantSlideshow } from '@/globals/filters';
 // components
 import SlideView from '@/components/SlideView.vue';
 import SlideGallery from '@/components/SlideGallery.vue';
@@ -319,6 +319,8 @@ const rowClass = (data) => {
                 <SplitterPanel class="sub-panel" :size="colLeftSize">
                     <SlideGallery v-model:selectedSlide="selectedSlideInParticipantSlideshow"
                         v-model:filterLogic="filterLogicParticipantSlideshow"
+                        v-model:filterLogicKeywords="filterLogicParticipantSlideshowKeywords"
+                        v-model:filterLogicTags="filterLogicParticipantSlideshowTags"
                         v-model:filters="filtersParticipantSlideshow"
                         v-model:selectedTags="selectedTagsInParticipantSlideshow" :slide_preview="false"
                         @slide-drag-start="handleDragStart" />

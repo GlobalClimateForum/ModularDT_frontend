@@ -19,6 +19,8 @@ const props = defineProps({
 
 const selectedTags = defineModel<string[]>('selectedTags', { default: () => [] });
 const filterLogic = defineModel<'and' | 'or'>('filterLogic', { default: 'and' });
+const filterLogicKeywords = defineModel<'and' | 'or'>('filterLogicKeywords', { default: 'and' });
+const filterLogicTags = defineModel<'and' | 'or'>('filterLogicTags', { default: 'and' });
 
 const filters = defineModel<SearchFilters>('filters', {
     default: () => ({
@@ -41,10 +43,6 @@ function toggleFilter() {
     }
     doFilter.value = !doFilter.value;
 }
-
-defineExpose({
-    //fetchTags
-})
 </script>
 
 <template>
@@ -62,17 +60,37 @@ defineExpose({
         </div>
 
         <transition name="rolldown">
-            <div class="search-row" v-if="doFilter">
+            <div v-if="doFilter">
+                <div class="search-row">
                 <InputText v-model="filters.global.value" :placeholder="$t('moderator.search')" :showClear="true"
                     class="filter-field" />
+                <SelectButton :options="['and', 'or']" v-model="filterLogicKeywords">
+                    <template #option="{ option }">
+                        <span v-if="option == 'and'">AND</span>
+                        <span v-else>OR</span>
+                    </template>
+                </SelectButton>
+                </div>
+
+                <div class="search-row">
                 <SelectButton :options="['and', 'or']" v-model="filterLogic">
                     <template #option="{ option }">
                         <span v-if="option == 'and'">AND</span>
                         <span v-else>OR</span>
                     </template>
                 </SelectButton>
+                </div>
+
+                <div class="search-row">
                 <MultiSelect v-model="selectedTags" :options="existingTags" placeholder="Tags" display="chip"
                     :showClear="true" class="filter-field" />
+                <SelectButton :options="['and', 'or']" v-model="filterLogicTags">
+                    <template #option="{ option }">
+                        <span v-if="option == 'and'">AND</span>
+                        <span v-else>OR</span>
+                    </template>
+                </SelectButton>
+                </div>
             </div>
         </transition>
     </div>
@@ -82,6 +100,7 @@ defineExpose({
 .search-row {
     display: flex;
     align-items: center;
+    justify-content: center;
     flex-wrap: wrap;
     gap: var(--space-small);
 }

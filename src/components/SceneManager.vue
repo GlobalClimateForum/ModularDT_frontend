@@ -19,7 +19,7 @@ import GenericSearch from '@/components/GenericSearch.vue';
 import { useItemDeletion } from '@/generics/deleteItem'
 import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { selectedTagsInSceneManager } from '@/globals/tags';
-import { filtersSceneManager, filterLogicSceneManager, useFilteredScenes } from "@/globals/filters"
+import { filtersSceneManager, filterLogicSceneManager, useFilteredScenes, filterLogicSceneManagerTags, filterLogicSceneManagerKeywords } from "@/globals/filters"
 import '@/assets/main.css'
 // components
 import SceneView from '@/components/SceneView.vue';
@@ -43,7 +43,7 @@ const emit = defineEmits<{
 const { onConfirmDeleteItem } = useItemDeletion();
 const { t } = useI18n();
 
-const filteredScenes = useFilteredScenes(filtersSceneManager, selectedTagsInSceneManager, filterLogicSceneManager)
+const filteredScenes = useFilteredScenes(filtersSceneManager, selectedTagsInSceneManager, filterLogicSceneManager, filterLogicSceneManagerKeywords, filterLogicSceneManagerTags)
 const editingRows = ref<Scene[]>([]);
 const lockedID = ref<number | null>(null)
 
@@ -220,7 +220,10 @@ const rowClass = (data) => {
 
                         <template #header>
                             <GenericSearch ref="searchComponent" v-model:selectedTags="selectedTagsInSceneManager"
-                                v-model:filterLogic="filterLogicSceneManager" v-model:filters="filtersSceneManager"
+                                v-model:filterLogic="filterLogicSceneManager"
+                                v-model:filterLogicKeywords="filterLogicSceneManagerKeywords"
+                                v-model:filterLogicTags="filterLogicSceneManagerTags"
+                                v-model:filters="filtersSceneManager"
                                 :title="$t('moderator.available_scenes')" />
                         </template>
 

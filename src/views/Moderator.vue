@@ -12,7 +12,7 @@ import { useI18n } from 'vue-i18n';
 import type { Slide } from "@/services/slide_service"
 import type { Scene } from "@/services/scene_service"
 import { presentations } from '@/globals/presentations';
-import { useWhatYouSeeOnMonitors, livePresentationState } from '@/globals/live_presentation';
+import { livePresentationState } from '@/globals/live_presentation';
 import { useWebsocketService } from '@/services/websocket_service'
 import { sendModeratorAndHomeMessage, sendModeratorMessage } from '@/services/moderator_service'
 import { useParameterStore } from '@/services/parameterstore_service';
@@ -24,9 +24,9 @@ import ParticipantsManager from '@/components/ParticipantsManager.vue';
 import SlideEditor from '@/components/SlideEditor.vue';
 import SceneEditor from '@/components/SceneEditor.vue';
 import SceneManager from '@/components/SceneManager.vue';
-import SceneShowEditor from '@/components/SceneShowEditor.vue';
+import PresentationEditor from '@/components/PresentationEditor.vue';
 import GlobalSettings from '@/components/GlobalSettings.vue';
-import PresentationControl from '@/components/SceneShowControl.vue';
+import PresentationControl from '@/components/PresentationControl.vue';
 import LiveSlides from '@/components/LiveSlides.vue';
 import ContentServerStatus from '@/components/ContentServerStatus.vue';
 import BackendServerStatus from '@/components/BackendServerStatus.vue';
@@ -41,7 +41,7 @@ import { handleMessage } from '@/services/messaging_service';
 const { t } = useI18n();
 const wsService = useWebsocketService()
 
-const whatYouSeeOnMonitors = useWhatYouSeeOnMonitors()
+//const whatYouSeeOnMonitors = useWhatYouSeeOnMonitors()
 
 const channelId = `moderator/`
 const wsUrlMonitor = new URL('/ws/moderator/', API_BASE_URL)
@@ -49,7 +49,7 @@ const socketUrl = wsUrlMonitor + ``
 
 const paramStore = useParameterStore()
 
-const currentDashboard = ref<'slides' | 'slidecreate' | 'liveslides' | 'scenes' | 'scenecreate' | 'sceneshow' | 'live' | 'globalsettings' | 'participants' | 'participants_slides' | 'live_participants' | 'live_parameters' | 'live_polling'>('slides');
+const currentDashboard = ref<'slides' | 'slidecreate' | 'liveslides' | 'scenes' | 'scenecreate' | 'presentation' | 'live' | 'globalsettings' | 'participants' | 'participants_slides' | 'live_participants' | 'live_parameters' | 'live_polling'>('slides');
 const currentSlide = ref<Slide | null>(null);
 const currentScene = ref<Scene | null>(null);
 
@@ -62,7 +62,7 @@ const dashboardViews = {
   liveslides: LiveSlides,
   scenes: SceneManager,
   scenecreate: SceneEditor,
-  sceneshow: SceneShowEditor,
+  presentation: PresentationEditor,
   live: PresentationControl,
   globalsettings: GlobalSettings,
   participants: ParticipantsManager,
@@ -140,13 +140,18 @@ const items = computed(() => [
           currentDashboard.value = 'scenecreate';
         }
       },
+    ],
+  },
+   {
+    label: t('moderator.nav.sceneshow'),
+    items: [
       {
         key: 'sceneshow',
         label: t('moderator.nav.sceneshow'),
         materialIcon: 'movie',
         command: () => {
           currentScene.value = null;
-          currentDashboard.value = 'sceneshow';
+          currentDashboard.value = 'presentation';
         }
       },
     ],

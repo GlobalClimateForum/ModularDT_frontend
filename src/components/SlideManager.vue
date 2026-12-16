@@ -15,7 +15,7 @@ import { updateSlide, deleteSlide } from "@/services/slide_service";
 import { addTagToSlide, removeTagFromSlide } from "@/services/tag_service";
 import { ref, toRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { filterLogicSlideManager, filtersSlideManager, useFilteredSlides } from '@/globals/filters';
+import { filterLogicSlideManager, filterLogicSlideManagerKeywords, filterLogicSlideManagerTags, filtersSlideManager, useFilteredSlides } from '@/globals/filters';
 import { useItemDeletion } from '@/generics/deleteItem'
 import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import type { Slide } from "@/services/slide_service"
@@ -42,7 +42,7 @@ const { onConfirmDeleteItem } = useItemDeletion();
 const { t } = useI18n();
 const editingRows = ref<Slide[]>([]);
 const toast = useToast();
-const filteredSlides = useFilteredSlides(filtersSlideManager, selectedTagsInSlideManager, filterLogicSlideManager)
+const filteredSlides = useFilteredSlides(filtersSlideManager, selectedTagsInSlideManager, filterLogicSlideManager, filterLogicSlideManagerKeywords, filterLogicSlideManagerTags)
 const lockedID = ref<number | null>(null)
 
 
@@ -219,7 +219,9 @@ const rowClass = (data) => {
                 <template #header>
                     <!-- <Button  label="Test" /> -->
                     <GenericSearch ref="searchComponent" v-model:selectedTags="selectedTagsInSlideManager"
-                        v-model:filterLogic="filterLogicSlideManager" v-model:filters="filtersSlideManager" />
+                        v-model:filterLogic="filterLogicSlideManager"      
+                        v-model:filterLogicTags="filterLogicSlideManagerTags" v-model:filterLogicKeywords="filterLogicSlideManagerKeywords"
+                        v-model:filters="filtersSlideManager" />
                 </template>
             </DataTable>
         </SplitterPanel>

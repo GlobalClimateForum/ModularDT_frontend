@@ -112,6 +112,7 @@ const previewBackgroundSlide = computed<Slide | null>(() => {
 //watch(previewBackgroundChoice, (choice) => {
 //    if (choice !== 'none') fetchSlides()
 //})
+
 const layout = ref<string>('fullscreen') // Track the current selected layout for the sections (fullscreen, golden, reversegolden, etc.)
 const sectionBgColor = computed(() => slideSections.value[currentSectionIndex.value]?.properties?.bg ?? '#ffffff') // Track the background color of the current section
 const sectionBgColorEditable = computed(() => SECTION_BG_COLOR_EDITING[slideSections.value[currentSectionIndex.value]?.view_type ?? 'markdown'] ?? false) // Track whether background editing is allowed for current section

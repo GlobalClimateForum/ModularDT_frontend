@@ -19,7 +19,7 @@ import { useItemSave } from '@/generics/saveItem'
 import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { selectedSlideInSceneEditor } from '@/globals/slides'
 import { selectedTagsInSceneEditor } from '@/globals/tags'
-import { filterLogicSceneEditor, filtersSceneEditor } from '@/globals/filters'
+import { filterLogicSceneEditor, filterLogicSceneEditorKeywords, filterLogicSceneEditorTags, filtersSceneEditor } from '@/globals/filters'
 // components
 import SlideView from '@/components/SlideView.vue';
 import SlideGallery from '@/components/SlideGallery.vue';
@@ -199,6 +199,8 @@ const onSendSlideToMultipleMonitors = async (slide: Slide) => {
             <!-- Available Slides -->
             <SplitterPanel :size="25" class="sub-panel">
                 <SlideGallery style="height: 100%;" v-model:selectedSlide="selectedSlideInSceneEditor"
+                    v-model:filterLogicKeywords="filterLogicSceneEditorKeywords"
+                    v-model:filterLogicTags="filterLogicSceneEditorTags"
                     v-model:selectedTags="selectedTagsInSceneEditor" v-model:filters="filtersSceneEditor"
                     v-model:filterLogic="filterLogicSceneEditor" @slide-drag-start="handleDragStart" />
             </SplitterPanel>
