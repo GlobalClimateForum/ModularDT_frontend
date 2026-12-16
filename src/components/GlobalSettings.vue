@@ -183,6 +183,7 @@ function updateAllSettings() {
     'event_type': 'update',
     'command': 'update_settings',
     'settings': {
+      'cs_url': settings.value.cs_url,
       'number_of_screens': settings.value.number_of_screens,
       'background_monitor_slide': settings.value.background_monitor_slide,
       'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens,
