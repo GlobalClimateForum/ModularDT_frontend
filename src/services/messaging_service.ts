@@ -60,7 +60,7 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
             if (data.command === 'update_settings') {
                 settingsFromJSON(data)
                 updateDataForMonitors(data)
-                updateDataForParticipants()
+                updateDataForParticipants(data)
                 // updateStateForHome()
             }
             if (data.command === 'update_participant') {
@@ -103,7 +103,7 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
                 }
                 removeSlideFromScenesById(data.slideid)
                 removeLiveSlideById(data.slideid)
-                updateDataForMonitors()
+                updateDataForMonitors(data)
                 existingTags.value = collectAllExistingTags()
             }
             if (data.command === 'delete_participant') {
@@ -190,7 +190,7 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
                 startPresentation(data.presentationid)
             }
             if (data.command === 'start_moderator') {
-                updateDataForMonitors()
+                updateDataForMonitors(data)
             }
         }
 
