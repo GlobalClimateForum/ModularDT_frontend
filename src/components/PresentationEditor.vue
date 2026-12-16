@@ -33,8 +33,6 @@ const { onConfirmDeleteItem } = useItemDeletion();
 const { t } = useI18n();
 const nameInput = ref<InstanceType<typeof InputText> | null>(null);
 
-//const searchComponent = ref<InstanceType<typeof GenericSearch> | null>(null)
-
 interface SelectedScene {
     id: string;
     uniqueId: string;
