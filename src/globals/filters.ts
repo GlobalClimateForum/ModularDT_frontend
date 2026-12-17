@@ -45,6 +45,26 @@ export const filterLogicParticipantSlideshowKeywords = ref<'and' | 'or'>('and');
 export const filterLogicParticipantSlideshowTags = ref<'and' | 'or'>('and');
 
 
+function checkTags(selectedTags: Ref<string[]>, tags: string[], filterLogicTags: Ref<'and' | 'or'>) {
+    if (selectedTags.value.length === 0) {
+        return true
+    }
+    else {
+        const matchingTags = selectedTags.value.map(t => tags.includes(t))
+        return (filterLogicTags.value === 'or') ? matchingTags.reduce((acc, current) => acc || current, false) : matchingTags.reduce((acc, current) => acc && current, true)
+    }
+}
+
+function checkKeywords(text: string, keywords: string[], filterLogicKeywords: Ref<'and' | 'or'>) {
+    if (keywords.length === 0) {
+        return true
+    }
+    else {
+        const matchingKeywords = keywords.map(k => text.includes(k))
+        return (filterLogicKeywords.value === 'or') ? matchingKeywords.reduce((acc, current) => acc || current, false) : matchingKeywords.reduce((acc, current) => acc && current, true)        
+    }
+}
+
 // Todo: full text search instead of slidenames?
 export function useFilteredSlides(
     filters: Ref<SearchFilters>,
@@ -53,9 +73,9 @@ export function useFilteredSlides(
     filterLogicKeywords: Ref<'and' | 'or'>,
     filterLogicTags: Ref<'and' | 'or'>) {
     return computed(() => {
-        const q = filters.value.global.value?.toLowerCase() ?? ''
-        const textOkPerSlide = slides.value.map(s => !q || s.name.toLowerCase().includes(q))
-        const tagsOkPerSlide = slides.value.map(s => selectedTags.value.length === 0 || selectedTags.value.some(t => s.tags.includes(t)))
+        const q = filters.value.global.value?.toLowerCase().split(" ") ?? []
+        const textOkPerSlide = slides.value.map(s => checkKeywords(s.name.toLowerCase(),q,filterLogicKeywords))
+        const tagsOkPerSlide = slides.value.map(s => checkTags(selectedTags, s.tags, filterLogicTags))
         const allOk = (filterLogic.value === 'or') ? textOkPerSlide.map((value, index) => value || tagsOkPerSlide[index] ? 1 : 0) : textOkPerSlide.map((value, index) => value && tagsOkPerSlide[index] ? 1 : 0)
         return slides.value.filter((_, index) => allOk[index]);
     })
@@ -69,9 +89,9 @@ export function useFilteredScenes(
     filterLogicKeywords: Ref<'and' | 'or'>,
     filterLogicTags: Ref<'and' | 'or'>) {
     return computed(() => {
-        const q = filters.value.global.value?.toLowerCase() ?? ''
-        const textOkPerScene = scenes.value.map(s => !q || s.name.toLowerCase().includes(q))
-        const tagsOkPerScene = scenes.value.map(s => selectedTags.value.length === 0 || selectedTags.value.some(t => s.tags.includes(t)))
+        const q = filters.value.global.value?.toLowerCase().split(" ") ?? []
+        const textOkPerScene = scenes.value.map(s => checkKeywords(s.name.toLowerCase(),q,filterLogicKeywords))
+        const tagsOkPerScene = scenes.value.map(s => checkTags(selectedTags, s.tags, filterLogicTags))
         const allOk = (filterLogic.value === 'or') ? textOkPerScene.map((value, index) => value || tagsOkPerScene[index] ? 1 : 0) : textOkPerScene.map((value, index) => value && tagsOkPerScene[index] ? 1 : 0)
         return slides.value.filter((_, index) => allOk[index]);
     })

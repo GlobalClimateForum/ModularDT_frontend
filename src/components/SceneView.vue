@@ -63,7 +63,7 @@ let observer: ResizeObserver | undefined
 const gridedSlides = computed(() => {
     const grid = Array(settings.value.number_of_screens).fill(null)
 
-    props.scene?.slides.forEach(slide => {
+    props.scene?.slides?.forEach(slide => {
         if (slide && slide.position && slide.position <= settings.value.number_of_screens) {
             grid[slide.position - 1] = slide
         }
