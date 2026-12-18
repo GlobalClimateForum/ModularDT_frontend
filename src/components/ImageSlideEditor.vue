@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, withDefaults, defineProps, computed } from 'vue';
-import { Cropper } from 'vue-advanced-cropper';
-import FileUpload, { type FileUploadSelectEvent } from 'primevue/fileupload';
-import 'vue-advanced-cropper/dist/style.css';
+import { ref, computed, onBeforeUnmount } from 'vue'
+import { Cropper } from 'vue-advanced-cropper'
+import 'vue-advanced-cropper/dist/style.css'
 import '@/assets/main.css'
 import Button from 'primevue/button'
-import type { Slide, SlideSection } from '@/services/slide_service';
+import axios from 'axios'
+import type { Slide, SlideSection } from '@/services/slide_service'
+import { uploadSlideImage } from '@/services/image_service'
 
 const props = withDefaults(defineProps<{
     slide: Slide,
@@ -15,68 +16,131 @@ const props = withDefaults(defineProps<{
     slideSections: () => [],
 })
 
-const imageSrc = ref<string | null>(null);
-const cropper = ref(null);
+const emit = defineEmits<{ uploaded: [path: string] }>()
 
+const MAX_BYTES = 10 * 1024 * 1024
+const TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+const fileInput = ref<HTMLInputElement | null>(null)
+const imageSrc = ref<string | null>(null)
+const fileName = ref('')
+const dragging = ref(false)
+const cropper = ref<InstanceType<typeof Cropper> | null>(null)
+const uploading = ref(false)
+const uploadError = ref('')
 
 const sectionExtent = computed(() => {
+    const { width, height } = props.slide
     if (props.slideSection) {
-        return { width: props.slideSection.width_fraction * props.slide.width, height: props.slide.height };
-    } else if (props.slideSections && props.slideSections.length > 0) {
-        const totalWidthFraction = props.slideSections.reduce((sum, section) => sum + section.width_fraction, 0);
-        return { width: totalWidthFraction * 1600, height: 900 };
-    } else {
-        return { width: 1600, height: 900 }; // default size
+        return { width: props.slideSection.width_fraction * width, height }
     }
+    if (props.slideSections.length > 0) {
+        const total = props.slideSections.reduce((sum, s) => sum + s.width_fraction, 0)
+        return { width: total * width, height }
+    }
+    return { width, height }
 })
 
 const stencilSize = computed(() => {
-    const { width, height } = sectionExtent.value;
-    const scale = Math.min(640 / width, 400 / height);
-    return { width: width * scale, height: height * scale };
-});
+    const { width, height } = sectionExtent.value
+    const scale = Math.min(640 / width, 400 / height)
+    return { width: width * scale, height: height * scale }
+})
 
-function onImageSelect(event: FileUploadSelectEvent) {
-    const file = event.files[0];
-    if (file) imageSrc.value = URL.createObjectURL(file);
+function setFile(file?: File) {
+    if (!file) return
+    if (!TYPES.includes(file.type)) { uploadError.value = 'Use a JPEG, PNG or WebP image'; return }
+    if (file.size > MAX_BYTES) { uploadError.value = 'Image is larger than 10 MB'; return }
+
+    uploadError.value = ''
+    if (imageSrc.value) URL.revokeObjectURL(imageSrc.value)
+    fileName.value = file.name
+    imageSrc.value = URL.createObjectURL(file)
 }
 
-function exportImage() {
-    const { canvas } = cropper.value.getResult();
-    // Draw onto a canvas of the exact target size
-    const out = document.createElement('canvas');
-    out.width = sectionExtent.value.width;
-    out.height = sectionExtent.value.height;
-    out.getContext('2d').drawImage(canvas, 0, 0, sectionExtent.value.width, sectionExtent.value.height);
-    out.toBlob((blob) => {
-        // Upload Logic here, e.g., send the blob to your server or use it as needed
-    }, 'image/jpeg', 0.9);
+function onFileInput(e: Event) {
+    const input = e.target as HTMLInputElement
+    setFile(input.files?.[0])
+    input.value = '' // lets you pick the same file again
 }
 
+function onDrop(e: DragEvent) {
+    dragging.value = false
+    setFile(e.dataTransfer?.files[0])
+}
 
+onBeforeUnmount(() => {
+    if (imageSrc.value) URL.revokeObjectURL(imageSrc.value)
+})
+
+async function exportImage() {
+    const canvas = cropper.value?.getResult().canvas
+    if (!canvas) return
+
+    // Draw the crop onto a canvas of the exact target size
+    const out = document.createElement('canvas')
+    out.width = Math.round(sectionExtent.value.width)
+    out.height = Math.round(sectionExtent.value.height)
+    const ctx = out.getContext('2d')!
+    ctx.fillStyle = '#fff' // JPEG has no transparency
+    ctx.fillRect(0, 0, out.width, out.height)
+    ctx.drawImage(canvas, 0, 0, out.width, out.height)
+
+    const blob = await new Promise<Blob | null>(r => out.toBlob(r, 'image/jpeg', 0.92))
+    if (!blob) return
+
+    uploading.value = true
+    uploadError.value = ''
+    try {
+        emit('uploaded', await uploadSlideImage(blob))
+    } catch (e) {
+        uploadError.value = axios.isAxiosError(e)
+            ? e.response?.data?.error ?? e.message
+            : 'Image upload failed'
+    } finally {
+        uploading.value = false
+    }
+}
 </script>
 
 <template>
-
     <div class="editor-container">
-        <div class="label-container">
-            <label>Image</label>
+        <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onFileInput" />
 
-            <FileUpload mode="basic" chooseLabel="Select Image" accept="image/*" :multiple="false" :maxFileSize="1000000"
-                @select="onImageSelect($event)" />
+        <!-- Empty state: one drop area -->
+        <div v-if="!imageSrc" class="dropzone" :class="{ dragging }" @click="fileInput?.click()"
+            @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
+            <i class="material-symbols-outlined">add_photo_alternate</i>
+            <span>Drop an image here or <u>browse</u></span>
+            <small>JPEG, PNG or WebP, up to 10 MB</small>
         </div>
 
-        <div class="label-container">
-            <label>Crop to Section Extent</label>
-            <Cropper v-if="imageSrc" ref="cropper" class="cropper inset-control" :src="imageSrc" :stencil-props="{
-                aspectRatio: sectionExtent.width / sectionExtent.height,
-                handlers: {}, movable: false, resizable: false
-            }" :stencil-size="stencilSize" image-restriction="stencil"
-                :key="`${sectionExtent.width}x${sectionExtent.height}`" />
-        </div>
+        <!-- Image chosen: file bar, cropper, action bar -->
+        <template v-else>
+            <div class="bar">
+                <span class="file-name">
+                    <i class="material-symbols-outlined">image</i>{{ fileName }}
+                </span>
+                <Button label="Replace" text size="small" @click="fileInput?.click()">
+                    <template #icon><i class="material-symbols-outlined">swap_horiz</i></template>
+                </Button>
+            </div>
 
-        <Button @click="exportImage" label="Use image"></Button>
+            <Cropper ref="cropper" class="cropper inset-control" :src="imageSrc"
+                :key="`${imageSrc}-${sectionExtent.width}x${sectionExtent.height}`" :stencil-props="{
+                    aspectRatio: sectionExtent.width / sectionExtent.height,
+                    handlers: {}, movable: false, resizable: false
+                }" :stencil-size="stencilSize" image-restriction="stencil" />
 
+            <div class="bar">
+                <small class="hint">Scroll to zoom, drag to move</small>
+                <Button label="Use image" :loading="uploading" @click="exportImage">
+                    <template #icon><i class="material-symbols-outlined">upload</i></template>
+                </Button>
+            </div>
+        </template>
+
+        <small v-if="uploadError" class="error">{{ uploadError }}</small>
     </div>
 </template>
 
@@ -89,6 +153,64 @@ function exportImage() {
     height: 100%;
 }
 
+.dropzone {
+    height: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-small);
+    border: 1px dashed var(--p-primary-300);
+    border-radius: var(--space-medium);
+    color: var(--p-text-muted-color);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.dropzone>* {
+    pointer-events: none;
+}
+
+/* stops flicker while dragging */
+.dropzone:hover,
+.dropzone.dragging {
+    border-color: var(--p-primary-500);
+    background: var(--p-primary-50);
+}
+
+.dropzone .material-symbols-outlined {
+    font-size: 2.5rem;
+    color: var(--p-primary-500);
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-medium);
+}
+
+.file-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-small);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: "Fira Code", monospace;
+    font-size: var(--fs-small);
+    color: var(--p-primary-500);
+
+}
+
+.hint {
+    color: var(--p-text-muted-color);
+}
+
+.error {
+    color: var(--p-red-500);
+}
 
 .cropper {
     height: 400px;
@@ -96,26 +218,16 @@ function exportImage() {
     border: 1px solid var(--p-primary-500);
     border-radius: var(--space-medium);
     overflow: hidden;
+    background: var(--p-surface-900);
 }
 
-.cropper .vue-advanced-cropper__background,
+.cropper .vue-advanced-cropper__background {
+    background: var(--p-surface-900);
+}
+
 .cropper .vue-advanced-cropper__foreground {
     background: transparent;
-    background-color: transparent;
 }
-
-/* .cropper .vue-advanced-cropper__foreground {
-
-    background: rgba(255, 255, 255, 0.15);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.5),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.1),
-        inset 0 0 20px 10px rgba(255, 255, 255, 1);
-    overflow: hidden;
-} */
 
 .cropper .vue-preview__wrapper {
     border: 2px solid var(--p-primary-500);
