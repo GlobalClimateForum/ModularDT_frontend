@@ -100,18 +100,19 @@ const previewBackgroundOptions = computed(() => [
 ])
 
 const previewBackgroundSlide = computed<Slide | null>(() => {
-    const name = previewBackgroundChoice.value === 'monitor'
+    const id = previewBackgroundChoice.value === 'monitor'
         ? settings.value.background_monitor_slide
         : previewBackgroundChoice.value === 'participant'
             ? settings.value.background_participant_slide
             : ''
-    return name ? slides.value.find(slide => slide.name === name) ?? null : null
+    return id ? slides.value.find(slide => slide.id === id) ?? null : null
 })
 
-// Make sure the slide store is populated when a background is selected
-watch(previewBackgroundChoice, (choice) => {
-    if (choice !== 'none') fetchSlides()
-})
+// Make sure the slide store is populated when a background is selected -- DL: That seems to be very strange.
+//watch(previewBackgroundChoice, (choice) => {
+//    if (choice !== 'none') fetchSlides()
+//})
+
 const layout = ref<string>('fullscreen') // Track the current selected layout for the sections (fullscreen, golden, reversegolden, etc.)
 const sectionBgColor = computed(() => slideSections.value[currentSectionIndex.value]?.properties?.bg ?? '#ffffff') // Track the background color of the current section
 const sectionBgColorEditable = computed(() => SECTION_BG_COLOR_EDITING[slideSections.value[currentSectionIndex.value]?.view_type ?? 'markdown'] ?? false) // Track whether background editing is allowed for current section
@@ -201,16 +202,6 @@ function loadSlide(slide?: Slide | null) {
 
     currentSectionIndex.value = 0
 }
-
-// Helper function to apply a saved slide to the currentSlide and slideSections
-/*function applySavedSlide(slide: Slide) {
-    ready = false
-    loadSlide(slide)
-    edited.value = false
-    nextTick(() => {
-        ready = true
-    })
-}*/
 
 // Serializes the current slide into a format suitable for saving to the server
 function serializeCurrentSlide(): Omit<Slide, 'sections'> {
@@ -520,11 +511,20 @@ async function storeSlide() {
     const slideToSave = serializeCurrentSlide()
     slideToSave.name = slideName.value
     const saved = await onSaveItem("slide", saveSlide, slideToSave, serializeCurrentSections())
+    console.log("saved: ", saved)
     if (saved) {
         sendModeratorAndHomeMessage({
             event_type: "add",
             command: "add_slide",
             slideid: saved
+        })
+
+        lockedID.value = saved
+        sendModeratorAndHomeMessage({
+            'event_type': 'lock',
+            'command': 'lock_slide',
+            'slide_id': lockedID.value,
+            'locker_id': props.moderatorClientId
         })
 
         currentSlide.value.sections = slideSections.value
@@ -706,7 +706,7 @@ function onSaveSlide() {
                     <div class="preview-header">
                         <h1 class="dashboard_label">Preview</h1>
                         <Select v-model="previewBackgroundChoice" :options="previewBackgroundOptions"
-                            optionLabel="label" optionValue="value" class="preview-background-select" />
+                            optionLabel="label" optionValue="value" class="preview-background-select" @change="console.log(previewBackgroundSlide)"/>
                     </div>
 
                     <!-- Slide Preview -->

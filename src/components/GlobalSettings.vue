@@ -183,6 +183,7 @@ function updateAllSettings() {
     'event_type': 'update',
     'command': 'update_settings',
     'settings': {
+      'cs_url': settings.value.cs_url,
       'number_of_screens': settings.value.number_of_screens,
       'background_monitor_slide': settings.value.background_monitor_slide,
       'background_monitor_slide_on_welcome_screens': settings.value.background_monitor_slide_on_welcome_screens,
@@ -349,7 +350,7 @@ function copyParameterStoreToClipboard() {
             <ContentServerStatus />
             <div class="label-container">
               <label for="cs_url">{{ $t('moderator.settings.cs_url') }}</label>
-              <InputText id="cs_url" v-model.trim="settings.cs_url" type="text" fluid required />
+              <InputText id="cs_url" v-model.trim="settings.cs_url" type="text" fluid required @update:modelValue="updateAllSettings()"/>
             </div>
           </div>
         </div>

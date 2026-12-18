@@ -16,7 +16,7 @@ import { scenes } from '@/globals/scenes';
 import { presentations, fetchPresentations } from '@/globals/presentations';
 import { updatePresentation, deletePresentation, savePresentation } from "@/services/presentation_service";
 import type { Presentation } from "@/services/presentation_service"
-import { useFilteredScenes } from '@/globals/filters';
+import { filterLogicSceneShowEditorKeywords, filterLogicSceneShowEditorTags, useFilteredScenes } from '@/globals/filters';
 import { useItemDeletion } from '@/generics/deleteItem'
 import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { sendStartLivePresentation } from '@/services/live_presentation_service'
@@ -33,8 +33,6 @@ const { onConfirmDeleteItem } = useItemDeletion();
 const { t } = useI18n();
 const nameInput = ref<InstanceType<typeof InputText> | null>(null);
 
-//const searchComponent = ref<InstanceType<typeof GenericSearch> | null>(null)
-
 interface SelectedScene {
     id: string;
     uniqueId: string;
@@ -42,7 +40,7 @@ interface SelectedScene {
     description: string;
 }
 
-const filteredScenes = useFilteredScenes(filtersSceneShowEditor, selectedTagsInSceneShowEditor, filterLogicSceneShowEditor)
+const filteredScenes = useFilteredScenes(filtersSceneShowEditor, selectedTagsInSceneShowEditor, filterLogicSceneShowEditor, filterLogicSceneShowEditorKeywords, filterLogicSceneShowEditorTags)
 const selectedPresentation = ref<Presentation | null>(null);
 const presentationName = ref<string>("");
 const actionMenu = ref<InstanceType<typeof Menu> | null>(null);

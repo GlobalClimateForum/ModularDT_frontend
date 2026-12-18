@@ -16,7 +16,7 @@ import { sendMonitorMessage, sendMonitorsMessage } from "./monitor_service";
 import { sendParticipantsMessage } from "./participant_service";
 import { startSlideshow } from "./slideshow_service";
 import type { GlobalParameter } from "./global_parameter_service";
-import { lockScene, lockSlide, lockSlideshow, sceneLocks, unlockScene, unlockSlide, unlockSlideshow } from "@/globals/locks";
+import { checkModeratorAlive, lockScene, lockSlide, lockSlideshow, setModeratorAlive, unlockScene, unlockSlide, unlockSlideshow } from "@/globals/locks";
 
 
 export async function handleMessage(data, moderatorClientId?: string, homeClientId?: string) {
@@ -59,9 +59,9 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
             }
             if (data.command === 'update_settings') {
                 settingsFromJSON(data)
-                updateDataForMonitors()
-                updateDataForParticipants()
-                updateStateForHome()
+                updateDataForMonitors(data)
+                updateDataForParticipants(data)
+                // updateStateForHome()
             }
             if (data.command === 'update_participant') {
                 updateParticipantsByID(data.participantid)
@@ -103,7 +103,7 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
                 }
                 removeSlideFromScenesById(data.slideid)
                 removeLiveSlideById(data.slideid)
-                updateDataForMonitors()
+                updateDataForMonitors(data)
                 existingTags.value = collectAllExistingTags()
             }
             if (data.command === 'delete_participant') {
@@ -190,7 +190,7 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
                 startPresentation(data.presentationid)
             }
             if (data.command === 'start_moderator') {
-                updateDataForMonitors()
+                updateDataForMonitors(data)
             }
         }
 
@@ -224,6 +224,18 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
                 unlockSlideshow(data.slideshow_id)
             }
         }
+
+        if (data.event_type === 'report_alive' || data.message) {
+            if (data.command === 'report_alive_moderator') {
+                setModeratorAlive(data.moderator_id, data.time)
+            }
+        }
+
+        if (data.event_type === 'check_alive' || data.message) {
+            if (data.command === 'check_alive_moderator') {
+                checkModeratorAlive()
+            }
+        }
     } catch (e) {
         console.error('Error processing WebSocket message:', e)
     }
@@ -232,7 +244,8 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
 // 
 function updateDataForMonitor(monitorid: string) {
     sendMonitorMessage(Number(monitorid), {
-        'event_type': 'data_update',
+        'event_type': 'update',
+        'command': 'update_presentation_state',
         'presentation': {
             'livePresentationActive': livePresentationState.value.active,
             'liveSlidesActive': liveSlidesActive.value,
@@ -241,10 +254,11 @@ function updateDataForMonitor(monitorid: string) {
     })
 }
 
-function updateDataForMonitors() {
+function updateDataForMonitors(data) {
     sendMonitorsMessage({
-        'event_type': 'update_settings',
-        ...stateAsJSON()
+        'event_type': 'update',
+        'command': 'update_settings',
+        'settings': data.settings
     })
     for (let i = 1; i <= settings.value.number_of_screens; ++i) {
         updateDataForMonitor(i.toString())
@@ -262,11 +276,11 @@ function updateDataForParticipant(participantseat: string) {
     }
 }
 
-function updateDataForParticipants() {
+function updateDataForParticipants(data) {
     sendParticipantsMessage({
         'event_type': 'update',
         'command': 'update_settings',
-        ...stateAsJSON()
+        'settings': data.settings
     })
     for (let participant of seatedParticipants.value) {
         if (participant.seat !== null) {

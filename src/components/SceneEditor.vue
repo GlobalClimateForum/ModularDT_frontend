@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vue-stuff
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, computed, onBeforeUnmount } from 'vue';
 import Splitter from 'primevue/splitter'
 import SplitterPanel from 'primevue/splitterpanel'
 import Button from 'primevue/button'
@@ -19,7 +19,7 @@ import { useItemSave } from '@/generics/saveItem'
 import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { selectedSlideInSceneEditor } from '@/globals/slides'
 import { selectedTagsInSceneEditor } from '@/globals/tags'
-import { filterLogicSceneEditor, filtersSceneEditor } from '@/globals/filters'
+import { filterLogicSceneEditor, filterLogicSceneEditorKeywords, filterLogicSceneEditorTags, filtersSceneEditor } from '@/globals/filters'
 // components
 import SlideView from '@/components/SlideView.vue';
 import SlideGallery from '@/components/SlideGallery.vue';
@@ -85,7 +85,7 @@ onMounted(() => {
     }
 });
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
     if (lockedID.value) {
         sendModeratorAndHomeMessage({
             'event_type': 'unlock',
@@ -135,7 +135,6 @@ async function saveScene() {
     const validSlidesWithPositions = scene.value.map((s, index) => s ? { ...s, position: index + 1 } : null)
         .filter((s): s is (Slide & { position: number }) => s !== null);
 
-    console.log("validSlidesWithPositions: ", validSlidesWithPositions)
     const scene_ = {
         name: scenename.value,
         description: "",
@@ -149,6 +148,13 @@ async function saveScene() {
             event_type: "add",
             command: "add_scene",
             sceneid: saved
+        })
+        lockedID.value = saved
+        sendModeratorAndHomeMessage({
+            'event_type': 'lock',
+            'command': 'lock_scene',
+            'scene_id': lockedID.value,
+            'locker_id': props.moderatorClientId
         })
     }
 }
@@ -193,6 +199,8 @@ const onSendSlideToMultipleMonitors = async (slide: Slide) => {
             <!-- Available Slides -->
             <SplitterPanel :size="25" class="sub-panel">
                 <SlideGallery style="height: 100%;" v-model:selectedSlide="selectedSlideInSceneEditor"
+                    v-model:filterLogicKeywords="filterLogicSceneEditorKeywords"
+                    v-model:filterLogicTags="filterLogicSceneEditorTags"
                     v-model:selectedTags="selectedTagsInSceneEditor" v-model:filters="filtersSceneEditor"
                     v-model:filterLogic="filterLogicSceneEditor" @slide-drag-start="handleDragStart" />
             </SplitterPanel>

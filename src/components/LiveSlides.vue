@@ -14,7 +14,7 @@ import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import { backgroundSlideMonitor } from "@/globals/background"
 import { selectedSlideInLiveSlides } from "@/globals/slides"
 import { selectedTagsInLiveSlides } from "@/globals/tags"
-import { filtersLiveSlides, filterLogicLiveSlides } from "@/globals/filters"
+import { filtersLiveSlides, filterLogicLiveSlides, filterLogicLiveSlidesKeywords, filterLogicLiveSlidesTags } from "@/globals/filters"
 import '@/assets/main.css'
 // components
 import SlideView from '@/components/SlideView.vue';
@@ -92,7 +92,9 @@ function removeAllLiveSlides() {
             <!-- Available Slides -->
             <SplitterPanel :size="25" class="sub-panel">
                 <SlideGallery style="flex: 1; min-height: 0;" v-model:selectedSlide="selectedSlideInLiveSlides"
-                    v-model:filterLogic="filterLogicLiveSlides" v-model:selectedTags="selectedTagsInLiveSlides"
+                    v-model:filterLogic="filterLogicLiveSlides"
+                    v-model:filterLogicKeywords="filterLogicLiveSlidesKeywords"
+                    v-model:filterLogicTags="filterLogicLiveSlidesTags" v-model:selectedTags="selectedTagsInLiveSlides"
                     v-model:filters="filtersLiveSlides" @slide-drag-start="handleDragStart" />
             </SplitterPanel>
             <!-- Current view -->

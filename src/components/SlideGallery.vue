@@ -35,9 +35,12 @@ const filters = defineModel<SearchFilters>('filters', {
         },
     }),
 })
-const filterLogic = defineModel<'and' | 'or'>('filterLogic', { default: 'and' });
 
-const filteredSlides = useFilteredSlides(filters, selectedTags, filterLogic)
+const filterLogic = defineModel<'and' | 'or'>('filterLogic', { default: 'and' });
+const filterLogicKeywords = defineModel<'and' | 'or'>('filterLogicKeywords', { default: 'and' });
+const filterLogicTags = defineModel<'and' | 'or'>('filterLogicTags', { default: 'and' });
+
+const filteredSlides = useFilteredSlides(filters, selectedTags, filterLogic, filterLogicKeywords, filterLogicTags)
 
 // Handle drag-and-drop events for slides and monitors
 function onDragStart(e: DragEvent, slide: Slide) {
@@ -61,9 +64,8 @@ function onDragEnd(e: DragEvent) {
 
 <template>
     <!-- v-if="filteredSlides.length > 0" -->
-    <DataTable :value="filteredSlides" dataKey="id" editMode="row" scrollable
-        scrollHeight="flex" responsiveLayout="scroll" class="slide-table" v-model:selection="selectedSlide"
-        selectionMode="single">
+    <DataTable :value="filteredSlides" dataKey="id" editMode="row" scrollable scrollHeight="flex"
+        responsiveLayout="scroll" class="slide-table" v-model:selection="selectedSlide" selectionMode="single">
 
         <Column v-if="filteredSlides.length > 0" field="name" header="" class="slide-column">
             <template #editor="slotProps">
@@ -93,14 +95,15 @@ function onDragEnd(e: DragEvent) {
                 <div draggable="true" @dragstart="onDragStart($event, slotProps.data)" @dragend="onDragEnd($event)">
                     <span style="font-weight: 600;">{{ slotProps.data.name }}</span><br>
                     <span style="font-size: 0.875rem; color: #64748b;">Updated {{ formatDate(slotProps.data.updated_at)
-                    }}</span>
+                        }}</span>
                 </div>
             </template>
         </Column>
 
         <template #header>
-            <SlideSearch v-model:selectedTags="selectedTags" v-model:filterLogic="filterLogic" v-model:filters="filters"
-                :title="$t('moderator.available_slides')" />
+            <SlideSearch v-model:selectedTags="selectedTags" v-model:filterLogic="filterLogic"
+                v-model:filterLogicKeywords="filterLogicKeywords" v-model:filterLogicTags="filterLogicTags"
+                v-model:filters="filters" :title="$t('moderator.available_slides')" />
         </template>
     </DataTable>
 </template>
