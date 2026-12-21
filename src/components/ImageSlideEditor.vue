@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{
     slideSections: () => [],
 })
 
-const emit = defineEmits<{ uploaded: [path: string] }>()
+const emit = defineEmits<{ sectionUpdated: [changes: Partial<SlideSection>] }>()
 
 const MAX_BYTES = 10 * 1024 * 1024
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -92,7 +92,8 @@ async function exportImage() {
     uploading.value = true
     uploadError.value = ''
     try {
-        emit('uploaded', await uploadSlideImage(blob))
+        const path = await uploadSlideImage(blob)
+        emit('sectionUpdated', { content_path: path })
     } catch (e) {
         uploadError.value = axios.isAxiosError(e)
             ? e.response?.data?.error ?? e.message
@@ -121,9 +122,14 @@ async function exportImage() {
                 <span class="file-name">
                     <i class="material-symbols-outlined">image</i>{{ fileName }}
                 </span>
-                <Button label="Replace" text size="small" @click="fileInput?.click()">
-                    <template #icon><i class="material-symbols-outlined">swap_horiz</i></template>
-                </Button>
+                <div class="header-bar-actions">
+                    <Button label="Replace" outlined size="small" @click="fileInput?.click()">
+                        <template #icon><i class="material-symbols-outlined">swap_horiz</i></template>
+                    </Button>
+                    <Button label="set extent" size="small" :loading="uploading" @click="exportImage">
+                        <template #icon><i class="material-symbols-outlined">image_arrow_up</i></template>
+                    </Button>
+                </div>
             </div>
 
             <Cropper ref="cropper" class="cropper inset-control" :src="imageSrc"
@@ -132,12 +138,7 @@ async function exportImage() {
                     handlers: {}, movable: false, resizable: false
                 }" :stencil-size="stencilSize" image-restriction="stencil" />
 
-            <div class="bar">
-                <small class="hint">Scroll to zoom, drag to move</small>
-                <Button label="Use image" :loading="uploading" @click="exportImage">
-                    <template #icon><i class="material-symbols-outlined">upload</i></template>
-                </Button>
-            </div>
+            <small class="hint">Scroll to zoom, drag to move</small>
         </template>
 
         <small v-if="uploadError" class="error">{{ uploadError }}</small>
@@ -151,6 +152,11 @@ async function exportImage() {
     gap: var(--space-medium);
     min-height: 0;
     height: 100%;
+}
+
+.header-bar-actions {
+    display: flex;
+    gap: var(--space-small);
 }
 
 .dropzone {
@@ -227,7 +233,9 @@ async function exportImage() {
 
 .cropper .vue-advanced-cropper__foreground {
     background: transparent;
+    backdrop-filter: blur(10px) saturate(0.0) contrast(0.0);
 }
+
 
 .cropper .vue-preview__wrapper {
     border: 2px solid var(--p-primary-500);
