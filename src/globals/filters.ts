@@ -93,7 +93,7 @@ export function useFilteredScenes(
         const textOkPerScene = scenes.value.map(s => checkKeywords(s.name.toLowerCase(),q,filterLogicKeywords))
         const tagsOkPerScene = scenes.value.map(s => checkTags(selectedTags, s.tags, filterLogicTags))
         const allOk = (filterLogic.value === 'or') ? textOkPerScene.map((value, index) => value || tagsOkPerScene[index] ? 1 : 0) : textOkPerScene.map((value, index) => value && tagsOkPerScene[index] ? 1 : 0)
-        return slides.value.filter((_, index) => allOk[index]);
+        return scenes.value.filter((_, index) => allOk[index]);
     })
 }
 

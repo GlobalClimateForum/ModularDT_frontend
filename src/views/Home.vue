@@ -4,7 +4,7 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Checkbox from 'primevue/checkbox'
 
-import { ref, onMounted, onBeforeMount, onUnmounted } from 'vue'
+import { ref, onMounted, onBeforeMount, onUnmounted, computed } from 'vue'
 import router from '@/router'
 import { useI18n } from 'vue-i18n';
 import { settings } from '@/globals/settings'
@@ -36,6 +36,23 @@ const socketUrl = wsUrlHome + ``
 const pinOk = useSessionStorage('pin_ok', '0')
 
 const homeClientId = Math.random().toString(36).substring(2, 16)
+
+// Computed Property für "Select All"
+const selectAll = computed({
+  get() {
+    return (
+      selectedMonitors.value.length === settings.value.number_of_screens &&
+      selectedMonitors.value.length > 0
+    );
+  },
+  set(newVal) {
+    if (newVal) {
+      selectedMonitors.value = Array.from({ length: settings.value.number_of_screens }, (_, i) => i + 1);
+    } else {
+      selectedMonitors.value = [];
+    }
+  },
+});
 
 const onMessage = (data: unknown) => {
   handleMessage(data, undefined, homeClientId)
@@ -96,18 +113,6 @@ function openSelectedMonitorsInWindows() {
   }
 
   selectedMonitors.value = [];
-}
-
-function openAllMonitorsInWindows() {
-  let blocked = false
-  for (let i = 1; i <= settings.value.number_of_screens; i++) {
-    const { href } = router.resolve('/monitor/' + i)
-    const win = window.open(href, 'monitor-' + i, 'popup')
-    if (!win) blocked = true
-  }
-  if (blocked) {
-    alert('Some windows were blocked. Please allow pop-ups for this site.')
-  }
 }
 
 function logout() {
@@ -215,34 +220,22 @@ const openParticipantInFullscreen = async (seat) => {
 
       <div class="monitor-select-wrapper">
         <h1>{{ t('open_monitor') }}</h1>
-        <div class="monitor-select-container">
+        <!-- <div class="monitor-select-container"> -->
+        <div>
 
-          <div v-for="i in settings.number_of_screens" class="monitor-select glass">
-
-            <div class="monitor-checkbox">
-              <Checkbox v-model="selectedMonitors" :value="i" />
-            </div>
-
+          <div v-for="i in settings.number_of_screens">
             <div style="display: flex; flex-direction: row; align-items: center; gap: var(--space-small);">
+              <Checkbox v-model="selectedMonitors" :value="i" />
               <span class=" material-symbols-outlined ">monitor</span>
-              <h2>Monitor {{ i }}</h2>
+              <span style="align-self: center;">Monitor {{ i }}</span>
             </div>
+          </div>
 
-            <div class=" monitor-action">
-
-              <Button small outlined @click="openMonitorInWindow(i)">
-                <template #icon>
-                  <span class="material-symbols-outlined">open_in_new</span>
-                </template>
-              </Button>
-
-              <Button small outlined @click="router.push('/monitor/' + String(i))">
-                <template #icon>
-                  <span class="material-symbols-outlined">open_in_browser</span>
-                </template>
-              </Button>
-            </div>
-
+          <div style="display: flex; flex-direction: row; align-items: center; gap: var(--space-small);">
+            <Checkbox v-model="selectAll" input-id="select_all" binary />
+            <span class=" material-symbols-outlined ">monitor</span> ...
+            <span class=" material-symbols-outlined ">monitor</span>
+            <span style="align-self: center;">{{ t('select_all') }}</span>
           </div>
         </div>
 
@@ -256,11 +249,11 @@ const openParticipantInFullscreen = async (seat) => {
           </template>
         </Button>
 
-        <Button label="Open all in new window" @click="openAllMonitorsInWindows()">
+        <!--        <Button label="Open all in new window" @click="openAllMonitorsInWindows()">
           <template #icon>
             <i class="material-symbols-outlined">move_group</i>
           </template>
-        </Button>
+        </Button> -->
       </div>
 
 
