@@ -157,7 +157,11 @@ onMounted(() => {
         }
     }
     if (props.slide) {
+        console.log(props.slide)
         slideName.value = props.slide.name
+        previewBackgroundChoice.value = props.slide.background === 'monitor' || props.slide.background === 'participant'
+            ? props.slide.background
+            : 'none'
     }
 });
 
@@ -211,6 +215,7 @@ function serializeCurrentSlide(): Omit<Slide, 'sections'> {
         width: currentSlide.value.width,
         height: currentSlide.value.height,
         tags: currentSlide.value.tags,
+        background: currentSlide.value.background
     }
 }
 
@@ -706,11 +711,12 @@ function onSaveSlide() {
                     <div class="preview-header">
                         <h1 class="dashboard_label">Preview</h1>
                         <Select v-model="previewBackgroundChoice" :options="previewBackgroundOptions"
-                            optionLabel="label" optionValue="value" class="preview-background-select" @change="console.log(previewBackgroundSlide)"/>
+                            optionLabel="label" optionValue="value" class="preview-background-select" 
+                            @change="currentSlide.background=previewBackgroundChoice"/>
                     </div>
 
                     <!-- Slide Preview -->
-                    <div class="preview-stage" :class="{ 'with-background': !!previewBackgroundSlide }">
+                    <div class="preview-stage" :class="{ 'with-background': !!previewBackgroundSlide }"> 
                         <!-- Background slide layer (from global settings), if selected.
                              Same previewBackground as the content slide so both use the
                              identical bezel reservation and scaling and stay aligned. -->

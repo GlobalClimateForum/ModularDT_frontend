@@ -36,6 +36,7 @@ import ParticipantSlideshow from '@/components/ParticipantSlideshow.vue';
 import SlideLink from '@/components/SlideLink.vue'
 import LivePolling from '@/components/LivePolling.vue';
 import { handleMessage } from '@/services/messaging_service';
+import { slides } from '@/globals/slides';
 
 
 const { t } = useI18n();

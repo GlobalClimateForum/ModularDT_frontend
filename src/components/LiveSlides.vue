@@ -145,7 +145,8 @@ function removeAllLiveSlides() {
 
                         <!-- If Slide assigned to Monitor show SlideView component, else show monitor symbol -->
                         <div v-if="slot"
-                            style="width: 100%; height: 85%; inset: 0; pointer-events: none; position: relative">
+                            style="width: 100%; height:85%; pointer-events: none;" class="background-slide">
+                            <!-- style="width: 100%; height: 85%; inset: 0; pointer-events: none; position: relative"-->
                             <!-- Background slide layer (from global settings), if configured -->
                             <div v-if="backgroundSlideMonitor" class="background-slide">
                                 <SlideView :preview="true" :slide="backgroundSlideMonitor"

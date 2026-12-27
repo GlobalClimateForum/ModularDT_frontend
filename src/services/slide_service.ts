@@ -1,3 +1,4 @@
+import { slides } from "@/globals/slides";
 import { api, marpApi, uploadApi } from "./api";
 import { type Rule } from '@/services/rules_service'
 
@@ -11,6 +12,7 @@ export interface Slide {
     height: number;
     sections?: SlideSection[];
     mode?: string;
+    background?: string;
     thumbnail_url?: string | null;
     thumbnail_updated_at?: string | null;
 }
@@ -113,7 +115,7 @@ export const getSlideSectionType = (value: string) => {
 
 export type SlidePayload = Omit<Slide, "id" | "created_at" | "updated_at">;
 
-export const getSlides = async () => await api.get("/slides/");
+export const getSlides = async () => await api.get("/slides/")
 export const getSlide = (id: number) => api.get(`/slides/${id}/`);
 
 export const getISlides = () => api.get("/slides/interactive/");
