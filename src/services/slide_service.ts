@@ -101,9 +101,21 @@ export const SlideSectionTypes: SlideSectionType[] = [
     { value: "image", icon: "image", label: "Image", description: "Create a slide section with a local Image." },
     { value: "custom", icon: "code", label: "Custom", description: "Create a slide section using HTML or Vue." },
     { value: "dynamic", icon: "dynamic_feed", label: "Dynamic", description: "Create a slide section with dynamic content." },
-
     // { value: "stylesheet", icon: "style", label: "Stylesheet", description: "Create a stylesheet for HTML or Markdown slides." },
 ];
+
+export interface ThumbnailInfo {
+    slide_id: number;
+    thumbnail_url: string;
+    thumbnail_size: number;
+};
+
+export interface SlideSectionImageInfo {
+    name: string;
+    size: number;
+    last_modified: string;
+    is_used: boolean;
+}
 
 export const getSlideSectionType = (value: string) => {
     const type = SlideSectionTypes.find(type => type.value === value);
@@ -122,6 +134,8 @@ export const getISlides = () => api.get("/slides/interactive/");
 export const getIPanels = () => api.get("/slides/ipanels/")
 export const getIPSlide = (slide_id: number) => api.get(`/slides/ipanels/${slide_id}/`)
 
+export const getSlideThumbnails = (): Promise<{ data: ThumbnailInfo[] }> => api.get(`/slides/thumbnails/`);
+export const getSlideSectionImages = (): Promise<{ data: SlideSectionImageInfo[] }> => api.get(`/section-images/`);
 
 export const saveSlide = async (slide: Omit<Slide, "id" | "created_at" | "updated_at">, sections: Omit<SlideSection, "_key">[]) => {
     const response = await api.post("/slides/", { ...slide, sections });

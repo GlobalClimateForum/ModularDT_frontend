@@ -21,9 +21,11 @@ import { slides, fetchSlides } from '@/globals/slides'
 import { updateSettings, isModerator, clearModerator } from "@/services/settings_service";
 import { saveEvent, deleteEvent } from "@/services/event_service";
 import { getEventOptions, getEventById, type Event, type EventOption } from '@/services/event_service'
+import { getSlideThumbnails, getSlideSectionImages, type ThumbnailInfo, type SlideSectionImageInfo } from '@/services/slide_service'
 import { useParameterStore } from '@/services/parameterstore_service';
 import { styleNames, previewUri, prettyName } from '@/services/avatar_service';
 import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
+import { byteSize, draftKeys, formatBytes } from '@/utils/storage_utils'
 // @ts-ignore: module has no declaration file
 import { LANGUAGE_NAMES } from '@/constants/languages.ts'
 import palettes from '@/assets/palettes.json'
@@ -37,6 +39,119 @@ const toast = useToast();
 const dialog = useDialog();
 const changePasswordComponent = defineAsyncComponent(() => import('@/components/ChangePasswordDialog.vue'));
 const router = useRouter();
+
+
+
+const showParams = ref(false); // toggle for showing the parameter store in the settings
+const drafts = ref({ count: 0, bytes: 0 }); // count and size of drafts in localStorage
+const thumbnails = ref<ThumbnailInfo[]>([]); // array of slide thumbnails
+const slideSectionImages = ref<SlideSectionImageInfo[]>([]); // array of slide section images
+
+interface StorageRow {
+  key: string;
+  icon: string;
+  label: string;
+  meta: string;
+  clear?: () => void;
+}
+
+const storageInfo = computed(() => {
+
+  const paramStoreSize = byteSize(paramstore.asJSONString.value ?? '');
+  const draftsSize = drafts.value.bytes;
+  const thumbnailsSize = thumbnails.value.reduce((sum, t) => sum + t.thumbnail_size, 0);
+
+  const paramStoreItems = paramstore.asJSONString.value ? Object.keys(JSON.parse(paramstore.asJSONString.value)).length : 0;
+  const draftsItems = drafts.value.count;
+  const thumbnailsItems = thumbnails.value.length;
+
+  return {
+    paramStore: {
+      items: paramStoreItems,
+      size: formatBytes(paramStoreSize)
+    },
+    drafts: {
+      items: draftsItems,
+      size: formatBytes(draftsSize)
+    },
+    thumbnails: {
+      items: thumbnailsItems,
+      size: formatBytes(thumbnailsSize)
+    },
+    slideSectionImages: {
+      items: slideSectionImages.value.length,
+      size: formatBytes(slideSectionImages.value.reduce((sum, img) => sum + img.size, 0)),
+      used: slideSectionImages.value.filter(img => img.is_used).length,
+      unused: slideSectionImages.value.filter(img => !img.is_used).length
+    },
+    total: {
+      items: paramStoreItems + draftsItems + thumbnailsItems + slideSectionImages.value.length,
+      size: formatBytes(paramStoreSize + draftsSize + thumbnailsSize + slideSectionImages.value.reduce((sum, img) => sum + img.size, 0))
+    }
+  };
+
+})
+
+const storageRows = computed<StorageRow[]>(() => [
+  {
+    key: 'params',
+    icon: 'storage',
+    label: 'Parameter Store',
+    meta: `${storageInfo.value.paramStore.items} items, ${storageInfo.value.paramStore.size}`,
+    clear: () => paramstore.empty()
+  },
+  {
+    key: 'drafts',
+    icon: 'draft',
+    label: 'Slide Drafts',
+    meta: `${storageInfo.value.drafts.items} items, ${storageInfo.value.drafts.size}`,
+    clear: clearDrafts
+  },
+  {
+    key: 'thumbnails',
+    icon: 'image',
+    label: 'Slide Thumbnails',
+    meta: `${storageInfo.value.thumbnails.items} items, ${storageInfo.value.thumbnails.size}`,
+    clear: () => { }
+  },
+  {
+    key: 'Slide Section Images', icon: 'image', label: 'Slide Section Images',
+    meta: `${storageInfo.value.slideSectionImages.items} items, ${storageInfo.value.slideSectionImages.size} (${storageInfo.value.slideSectionImages.used} used, ${storageInfo.value.slideSectionImages.unused} unused)`,
+    clear: () => { }
+  }
+]);
+
+function refreshDrafts() {
+  const keys = draftKeys();
+  drafts.value = {
+    count: keys.length,
+    bytes: keys.reduce((sum, k) => sum + byteSize(localStorage.getItem(k) ?? ''), 0)
+  };
+}
+
+function refreshThumbnails() {
+  getSlideThumbnails().then(response => {
+    const thumbnailsData = response.data;
+    thumbnails.value = thumbnailsData;
+  }).catch(error => {
+    console.error("Error fetching slide thumbnails:", error);
+  });
+}
+
+function refreshSlideSectionImages() {
+  getSlideSectionImages().then(response => {
+    const imagesData = response.data;
+    slideSectionImages.value = imagesData;
+  }).catch(error => {
+    console.error("Error fetching slide section images:", error);
+  });
+}
+
+function clearDrafts() {
+  draftKeys().forEach(k => localStorage.removeItem(k));
+  refreshDrafts();
+  toast.add({ severity: 'success', summary: 'Drafts Cleared', detail: 'All drafts have been cleared.', life: 3000 });
+}
 
 const paramstore = useParameterStore()
 
@@ -172,11 +287,13 @@ function onAddEvent() {
 }
 
 onMounted(async () => {
+  refreshDrafts();
+  refreshThumbnails();
+  refreshSlideSectionImages();
   eventOptions.value = await getEventOptions();
   onEventChange(settings.value.event_id);
   await fetchSlides(); // populate the background slide dropdowns
 });
-
 
 function updateAllSettings() {
   sendModeratorAndHomeMessage({
@@ -208,17 +325,6 @@ const onPaletteChange = ({ value }: { value: string }) => {
   settings.value.palette = value;
   updateAllSettings()
 };
-
-
-function clearDrafts() {
-  const item_keys = Object.keys(localStorage);
-  item_keys.forEach(key => {
-    if (key.startsWith('draft_')) {
-      localStorage.removeItem(key);
-    }
-  });
-  toast.add({ severity: 'success', summary: 'Drafts Cleared', detail: 'All drafts have been cleared.', life: 3000 });
-}
 
 function selectActiveEvent(eventID: number) {
   if (eventID) {
@@ -350,7 +456,8 @@ function copyParameterStoreToClipboard() {
             <ContentServerStatus />
             <div class="label-container">
               <label for="cs_url">{{ $t('moderator.settings.cs_url') }}</label>
-              <InputText id="cs_url" v-model.trim="settings.cs_url" type="text" fluid required @update:modelValue="updateAllSettings()"/>
+              <InputText id="cs_url" v-model.trim="settings.cs_url" type="text" fluid required
+                @update:modelValue="updateAllSettings()" />
             </div>
           </div>
         </div>
@@ -420,22 +527,47 @@ function copyParameterStoreToClipboard() {
         </div>
 
         <div class="sub-panel-adaptive">
-          <div class="label-button-row">
-            <h1 class="dashboard_label">Parameter Store</h1>
-            <div style="display: flex; flex-direction: row; gap: var(--space-small);">
-              <Button label="Empty" size="small" @click="paramstore.empty()">
-                <template #icon>
-                  <i class="material-symbols-outlined">delete</i>
+          <h1 class="dashboard_label">Local Storage</h1>
+
+          <div class="storage-summary">
+            {{ storageInfo.total.items }} items · {{ storageInfo.total.size }}
+          </div>
+
+          <div class="storage-list">
+            <div v-for="row in storageRows" :key="row.key" class="storage-row">
+
+              <i class="material-symbols-outlined">{{ row.icon }}</i>
+
+              <div class="storage-info">
+                <strong>{{ row.label }}</strong>
+                <small>{{ row.meta }}</small>
+              </div>
+
+              <div class="storage-actions">
+                <template v-if="row.key === 'params'">
+
+                  <Button size="small" text aria-label="Toggle content" :aria-expanded="showParams"
+                    @click="showParams = !showParams">
+                    <template #icon>
+                      <i class="material-symbols-outlined">{{ showParams ? 'visibility_off' : 'visibility' }}</i>
+                    </template>
+                  </Button>
+
+                  <Button size="small" text aria-label="Copy" @click="copyParameterStoreToClipboard()">
+                    <template #icon><i class="material-symbols-outlined">content_copy</i></template>
+                  </Button>
+
                 </template>
-              </Button>
-              <Button size="small" label="Copy" @click="copyParameterStoreToClipboard()">
-                <template #icon>
-                  <i class=" material-symbols-outlined">content_copy</i>
-                </template>
-              </Button>
+
+                <Button size="small" outlined :disabled="!row.clear" @click="row.clear?.()" label="Clear">
+                  <template #icon><i class="material-symbols-outlined">delete</i></template>
+                </Button>
+              </div>
+
+              <Textarea v-if="row.key === 'params' && showParams" class="storage-detail"
+                :value="paramstore.asJSONString.value" rows="10" readonly fluid />
             </div>
           </div>
-          <Textarea disabled rows="10" :value="paramstore.asJSONString.value" fluid readonly />
         </div>
 
         <div class="sub-panel-adaptive">
@@ -615,5 +747,51 @@ function copyParameterStoreToClipboard() {
   justify-content: space-between;
   align-items: center;
   width: 100%;
+}
+
+.storage-summary {
+  font-size: var(--fs-medium);
+  color: var(--p-primary-500);
+  margin: 0px;
+  font-family: 'Fira Code', monospace;
+  width: 100%;
+  text-align: right;
+}
+
+.storage-list {
+  width: 100%;
+}
+
+.storage-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-small);
+  padding: var(--space-small) 0;
+  border-bottom: 1px solid var(--surface-dark);
+}
+
+.storage-row i {
+  color: var(--p-primary-500);
+}
+
+.storage-info {
+  display: flex;
+  flex-direction: column;
+  color: var(--p-primary-500);
+}
+
+.storage-info small {
+  font-size: var(--fs-small);
+  color: var(--p-primary-500);
+}
+
+.storage-actions {
+  display: flex;
+}
+
+.storage-detail {
+  grid-column: 1 / -1;
+  font-family: 'Fira Code', monospace;
 }
 </style>
