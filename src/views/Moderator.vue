@@ -124,6 +124,20 @@ const items = computed(() => [
     ],
   },
   {
+    label: t('moderator.nav.sceneshow'),
+    items: [
+      {
+        key: 'sceneshow',
+        label: t('moderator.nav.sceneshow'),
+        materialIcon: 'movie',
+        command: () => {
+          currentScene.value = null;
+          currentDashboard.value = 'presentation';
+        }
+      },
+    ],
+  },
+  {
     label: t('moderator.nav.scenes'),
     items: [
       {
@@ -139,20 +153,6 @@ const items = computed(() => [
         command: () => {
           currentScene.value = null;
           currentDashboard.value = 'scenecreate';
-        }
-      },
-    ],
-  },
-   {
-    label: t('moderator.nav.sceneshow'),
-    items: [
-      {
-        key: 'sceneshow',
-        label: t('moderator.nav.sceneshow'),
-        materialIcon: 'movie',
-        command: () => {
-          currentScene.value = null;
-          currentDashboard.value = 'presentation';
         }
       },
     ],
@@ -350,8 +350,8 @@ watch(() => currentView.value, (newView, oldView) => {
                 style="align-self: center; flex-shrink: 0;" />
               <div v-if="livePresentationState.active">
                 <p style="padding: 0; margin: 0; font-weight: 400; font-family: 'Fira Code';
-                font-size: var(--fs-small);"> {{presentations.find(p => p.id ===
-                  livePresentationState.presentation)?.name}} </p>
+                font-size: var(--fs-small);"> {{ presentations.find(p => p.id ===
+                  livePresentationState.presentation)?.name }} </p>
               </div>
               <div v-else>
                 <p style="padding: 0; margin: 0; font-weight: 400; font-family: 'Fira Code';

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { Slide, SlideSection } from '@/services/slide_service';
 import { defineAsyncComponent } from 'vue'
-import { ref, watch, computed, onMounted, onBeforeUnmount, watchEffect } from 'vue';
+import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
 import { basemaps } from '@/utils/map_utils';
 import { requestThumbnail } from '@/globals/slide_capture';
 

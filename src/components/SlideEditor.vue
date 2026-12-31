@@ -33,6 +33,7 @@ import LayoutEditor from '@/components/LayoutEditor.vue'
 import CodeEditor from '@/components/CodeEditor.vue'
 import SlideView from '@/components/SlideView.vue'
 import SaveItemLine from './SaveItemLine.vue';
+import { backgroundSlideMonitor, backgroundSlideParticipant } from '@/globals/background'
 
 
 type EditorSection = SlideSection & { _key: string } // Add a unique key to each section to guard section content
@@ -99,19 +100,13 @@ const previewBackgroundOptions = computed(() => [
     { label: translate('moderator.preview_background_participant'), value: 'participant' },
 ])
 
-const previewBackgroundSlide = computed<Slide | null>(() => {
-    const id = previewBackgroundChoice.value === 'monitor'
-        ? settings.value.background_monitor_slide
+const previewBackgroundSlide = computed<Slide | undefined>(() => {
+    return previewBackgroundChoice.value === 'monitor'
+        ? backgroundSlideMonitor.value
         : previewBackgroundChoice.value === 'participant'
-            ? settings.value.background_participant_slide
-            : ''
-    return id ? slides.value.find(slide => slide.id === id) ?? null : null
+            ? backgroundSlideParticipant.value
+            : undefined
 })
-
-// Make sure the slide store is populated when a background is selected -- DL: That seems to be very strange.
-//watch(previewBackgroundChoice, (choice) => {
-//    if (choice !== 'none') fetchSlides()
-//})
 
 const layout = ref<string>('fullscreen') // Track the current selected layout for the sections (fullscreen, golden, reversegolden, etc.)
 const sectionBgColor = computed(() => slideSections.value[currentSectionIndex.value]?.properties?.bg ?? '#ffffff') // Track the background color of the current section

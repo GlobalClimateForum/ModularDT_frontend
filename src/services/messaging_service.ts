@@ -9,7 +9,7 @@ import { updateParticipantParameters } from "@/globals/participant_parameters";
 import { updateParticipantsByID, participants, seatedParticipants } from "@/globals/participants";
 import { updateSceneByID, selectedSceneInSceneManager, getSceneById, selectedSceneInSceneShowEditor, scenes, removeSlideFromScenesById } from "@/globals/scenes";
 import { settings, settingsFromJSON } from "@/globals/settings";
-import { updateSlideByID, getSlideById, slides, selectedSlideInSlideManager, selectedSlideInLiveSlides, selectedSlideInSceneEditor, selectedSlideInParticipantSlideshow } from "@/globals/slides";
+import { updateSlideByID, getSlideById, slides, selectedSlideInSlideManager, selectedSlideInLiveSlides, selectedSlideInSceneEditor, selectedSlideInParticipantSlideshow, selectedSlideInSceneManager } from "@/globals/slides";
 import { slideshows } from "@/globals/slideshows";
 import { existingTags, collectAllExistingTags } from "@/globals/tags";
 import { sendMonitorMessage, sendMonitorsMessage } from "./monitor_service";
@@ -49,6 +49,7 @@ export async function handleMessage(data, moderatorClientId?: string, homeClient
             if (data.command === 'update_slide') {
                 await updateSlideByID(data.slideid)
                 updateLiveSlideById(data.slideid)
+                updateSelectedSlideById(data.slideid)
                 updateSlideInLiveParticipantsSlideshows(getSlideById(data.slideid))
             }
             if (data.command === 'update_sceneshow') {
@@ -304,5 +305,25 @@ function addTag(tagToAdd: string) {
     if (tagIndex === -1) {
         existingTags.value.push(tagToAdd);
     }
+}
+
+function updateSelectedSlideById(id: number) {
+  const slide = getSlideById(id)
+
+  if (slide && selectedSlideInSlideManager.value?.id === id) {
+    selectedSlideInSlideManager.value = slide;
+  }
+  if (slide && selectedSlideInSceneManager.value?.id === id) {
+    selectedSlideInSceneManager.value = slide;
+  }
+  if (slide && selectedSlideInLiveSlides.value?.id === id) {
+    selectedSlideInLiveSlides.value = slide;
+  }
+  if (slide && selectedSlideInSceneEditor.value?.id === id) {
+    selectedSlideInSceneEditor.value = slide;
+  }
+  if (slide && selectedSlideInParticipantSlideshow.value?.id === id) {
+    selectedSlideInParticipantSlideshow.value = slide;
+  }
 }
 

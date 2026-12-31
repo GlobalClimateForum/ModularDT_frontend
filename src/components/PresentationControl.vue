@@ -30,17 +30,7 @@ const posLeft = ref(0)
 const posTop = ref(0)
 
 const scenesMap = useScenesMap()
-//const activeSceneIdFromPresentation = useActiveSceneIdFromPresentation()
 
-/*
-watch([activeSceneIdFromPresentation, scenesMap], ([newSceneId]) => {
-  if (newSceneId) {
-    currentScene.value = scenesMap.value.get(newSceneId);
-  } else {
-    currentScene.value = undefined;
-  }
-}, { immediate: true }); // immediate to execute also at start
-*/
 
 onMounted(() => {
   //currentScene.value = scenesMap.value.get(currentPresentation.value?.scenes?.[livePresentationState.value.current_scene - 1]?.id)
@@ -55,7 +45,6 @@ const switchNextScene = () => {
 };
 
 const switchClickedScene = (index: number) => {
-  console.log("index: ", index)
   gotoScene(index+1)
   updateMonitors();
   sendModeratorAndHomeMessage({
@@ -142,8 +131,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey));
         @keydown.right="switchNextScene">
 
         <div v-if="livePresentationState.active" class="scene-container">
-          <SceneView v-if="currentScene" :preview="false" :key="currentScene.id" :scene="currentScene"
-            :showframe="false" />
+          <SceneView v-if="currentScene" :key="currentScene.id" :scene="currentScene" mode="grid"
+            :available-modes="['row', 'flow', 'grid']" :draggable="false" />
         </div>
 
         <div v-else class="fallback-container">

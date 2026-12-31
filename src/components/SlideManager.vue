@@ -8,24 +8,27 @@ import Splitter from 'primevue/splitter';
 import Button from 'primevue/button';
 //import { useConfirm } from "primevue/useconfirm";
 import Chip from 'primevue/chip';
+import { computed, ref, toRaw } from 'vue';
+import { useI18n } from 'vue-i18n';
 // globals and services
 import { formatDate } from '@/utils/date_utils';
 import { getSlideById, slides, selectedSlideInSlideManager } from '@/globals/slides'
 import { updateSlide, deleteSlide } from "@/services/slide_service";
 import { addTagToSlide, removeTagFromSlide } from "@/services/tag_service";
-import { ref, toRaw } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { filterLogicSlideManager, filterLogicSlideManagerKeywords, filterLogicSlideManagerTags, filtersSlideManager, useFilteredSlides } from '@/globals/filters';
 import { useItemDeletion } from '@/generics/deleteItem'
 import { sendModeratorAndHomeMessage } from '@/services/moderator_service'
 import type { Slide } from "@/services/slide_service"
 import { selectedTagsInSlideManager } from '@/globals/tags';
+import { slideLockedBySomeoneElse } from '@/globals/locks';
+import { backgroundSlideMonitor, backgroundSlideParticipant } from '@/globals/background';
 import '@/assets/main.css'
 // components
 import SlideView from '@/components/SlideView.vue';
 import TagView from '@/components/TagView.vue';
 import GenericSearch from '@/components/GenericSearch.vue';
-import { slideLockedBySomeoneElse } from '@/globals/locks';
+import { settings } from '@/globals/settings';
+
 
 // Define Input Proerties
 const props = defineProps({
@@ -44,6 +47,26 @@ const editingRows = ref<Slide[]>([]);
 const toast = useToast();
 const filteredSlides = useFilteredSlides(filtersSlideManager, selectedTagsInSlideManager, filterLogicSlideManager, filterLogicSlideManagerKeywords, filterLogicSlideManagerTags)
 const lockedID = ref<number | null>(null)
+
+/*
+const previewBackgroundSlide = computed<Slide | undefined>(() => {
+    const slide = selectedSlideInSlideManager.value;
+    return slide?.background === 'monitor'
+        ? backgroundSlideMonitor.value
+        : slide?.background === 'participant'
+            ? backgroundSlideParticipant.value
+            : undefined
+})*/
+
+const previewBackgroundSlide = computed<Slide | null>(() => {
+    const slide = selectedSlideInSlideManager.value;
+    const id = slide?.background === 'monitor'
+        ? settings.value.background_monitor_slide
+        : slide?.background === 'participant'
+            ? settings.value.background_participant_slide
+            : ''
+    return id ? slides.value.find(slide => slide.id === id) ?? null : null
+})
 
 
 function onRowEditInit(event: any) {
@@ -170,7 +193,7 @@ const rowClass = (data) => {
 
         <SplitterPanel class="sub-panel" :size="35">
             <DataTable v-if="filteredSlides.length > 0" :value="filteredSlides" dataKey="id" scrollable
-                scrollHeight="flex" responsiveLayout="scroll" editMode="row"  @row-edit-init="onRowEditInit"
+                scrollHeight="flex" responsiveLayout="scroll" editMode="row" @row-edit-init="onRowEditInit"
                 @row-edit-save="onRowEditSaveSlide" @row-edit-cancel="onRowEditCancel" class="slide-table"
                 v-model:editingRows="editingRows" v-model:selection="selectedSlideInSlideManager" :rowClass="rowClass"
                 selectionMode="single">
@@ -219,18 +242,30 @@ const rowClass = (data) => {
                 <template #header>
                     <!-- <Button  label="Test" /> -->
                     <GenericSearch ref="searchComponent" v-model:selectedTags="selectedTagsInSlideManager"
-                        v-model:filterLogic="filterLogicSlideManager"      
-                        v-model:filterLogicTags="filterLogicSlideManagerTags" v-model:filterLogicKeywords="filterLogicSlideManagerKeywords"
+                        v-model:filterLogic="filterLogicSlideManager"
+                        v-model:filterLogicTags="filterLogicSlideManagerTags"
+                        v-model:filterLogicKeywords="filterLogicSlideManagerKeywords"
                         v-model:filters="filtersSlideManager" />
                 </template>
             </DataTable>
         </SplitterPanel>
 
         <SplitterPanel class="sub-panel">
-            <SlideView v-if="selectedSlideInSlideManager" :preview="true" :slide="selectedSlideInSlideManager"
-                :showframe="false"
-                :sections="selectedSlideInSlideManager.sections ? selectedSlideInSlideManager.sections : []"
-                :previewBackground="true" class="slide-preview" />
+            <div class="preview-stage" :class="{ 'with-background': !!previewBackgroundSlide }">
+                <!-- Background slide layer (from global settings), if selected.
+                             Same previewBackground as the content slide so both use the
+                             identical bezel reservation and scaling and stay aligned. -->
+                <div v-if="previewBackgroundSlide" class="background-slide">
+                    <SlideView :preview="true" :slide="previewBackgroundSlide"
+                        :sections="previewBackgroundSlide.sections ?? []" :showframe="false"
+                        :previewBackground="true" />
+                </div>
+                <SlideView class="slide-preview" v-if="selectedSlideInSlideManager" :preview="true"
+                    :slide="selectedSlideInSlideManager"
+                    :sections="selectedSlideInSlideManager.sections ? selectedSlideInSlideManager.sections : []"
+                    :showframe="false" :previewBackground="true" />
+            </div>
+
 
             <TagView v-if="selectedSlideInSlideManager"
                 :item="selectedSlideInSlideManager ? selectedSlideInSlideManager : null" :onAddTagApi="addTagToSlide"
@@ -250,8 +285,11 @@ const rowClass = (data) => {
     flex: 1;
     min-height: 0;
     width: 100%;
-    max-height: 500px
+    max-height: 500px;
+    position: relative;
+    z-index: 1;
 }
+
 
 .slide-table {
     flex: 1;
@@ -335,6 +373,48 @@ const rowClass = (data) => {
     border-radius: var(--br-large);
     padding: var(--space-small) var(--space-medium);
 }
+
+.slide-overlay-container {
+    position: relative;
+    width: 100%;
+    /* or specific width */
+    height: 100%;
+    /* or specific height */
+}
+
+.absolute-slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+
+.preview-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+/* The content SlideView root carries the opaque 'inset-control' panel style;
+   make it see-through when a background slide is shown behind it */
+.preview-stage.with-background :deep(.slide-outer) {
+    background-color: transparent;
+    box-shadow: none;
+}
+
+.background-slide {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    max-height: 500px;
+    pointer-events: none;
+}
+
 
 :deep(.p-datatable-header) {
     padding: 0.5em 0em;
