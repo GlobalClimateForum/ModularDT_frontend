@@ -220,12 +220,10 @@ const handleSwipe = () => {
 <template>
   <div v-if="(slideshowActive)" class="slideshow-container" @touchstart="handleTouchStart" @touchend="handleTouchEnd">
     <!-- Background slide layer (from global settings), if configured -->
-    <div v-if="backgroundSlideParticipant" class="background-slide">
-      <SlideView :preview="false" :slide="backgroundSlideParticipant" :showframe="false"
-        :sections="backgroundSlideParticipant.sections ?? []" />
-    </div>
-    <SlideView :preview="false" :slide="myCurrentSlide" :showframe="false"
-      :sections="myCurrentSlide?.sections ? myCurrentSlide?.sections : []" class="slide-preview" />
+    <SlideView class="slide-preview" :preview="false" :slide="myCurrentSlide"
+      :sections="myCurrentSlide?.sections ? myCurrentSlide?.sections : []"
+      :background_slide="backgroundSlideParticipant ?? null"
+      :background_sections="backgroundSlideParticipant?.sections ?? []" :showframe="false" />
     <div class="controls">
       <button v-if="currentSlideIndex > 0" class="nav-btn prev" @click="previousSlide">◀</button>
       <button v-if="mySlideshow && currentSlideIndex < mySlideshow.length - 1" class="nav-btn next"
@@ -235,8 +233,9 @@ const handleSwipe = () => {
   <div v-else>
     <div v-if="settings.background_participant_slide_on_welcome_screens && backgroundSlideParticipant"
       class="background-slide">
-      <SlideView :preview="false" :slide="backgroundSlideParticipant" :showframe="false"
-        :sections="backgroundSlideParticipant.sections ?? []" />
+      <SlideView :preview="false" :slide="backgroundSlideParticipant"
+        :sections="backgroundSlideParticipant.sections ?? []" :background_slide="null" :background_sections="[]"
+        :showframe="false" />
     </div>
     <div class="welcome show-bg-text">
     </div>

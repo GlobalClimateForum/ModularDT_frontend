@@ -167,7 +167,7 @@ const handleMessage = (data) => {
         livePresentationActive.value = data.presentation.livePresentationActive
         currentSlide.value = data.presentation.slide
       }
-        }
+    }
 
   } catch (e) {
     console.error('Error processing WebSocket message:', e)
@@ -184,8 +184,8 @@ const handleMessage = (data) => {
     <div v-if="!livePresentationActive" class="welcome show-bg-text">
       <div v-if="settings.background_monitor_slide_on_welcome_screens && backgroundSlideMonitor"
         class="background-slide">
-        <SlideView :preview="false" :slide="backgroundSlideMonitor" :showframe="false"
-          :sections="backgroundSlideMonitor.sections ?? []" />
+        <SlideView :preview="false" :slide="backgroundSlideMonitor" :sections="backgroundSlideMonitor.sections ?? []"
+          :background_slide="null" :background_sections="[]" :showframe="false" />
       </div>
       <div class="centered">
         <h2 style="font-size: 2rem;">{{ t('monitor.greeting') }}</h2>
@@ -201,19 +201,21 @@ const handleMessage = (data) => {
     </div>
     <div v-else class="welcome show-bg-text">
       <div v-if="backgroundSlideMonitor" class="background-slide">
-        <SlideView :preview="false" :slide="backgroundSlideMonitor" :showframe="false"
-          :sections="backgroundSlideMonitor.sections ?? []" />
+        <SlideView :preview="false" :slide="backgroundSlideMonitor" :sections="backgroundSlideMonitor.sections ?? []"
+          :background_slide="null" :background_sections="[]" :showframe="false" />
       </div>
     </div>
   </div>
   <div v-else style="position: relative; width: 100vw; height: 100vh; overflow: hidden;">
     <!-- Background slide layer (from global settings), if configured -->
     <div v-if="backgroundSlideMonitor" class="background-slide">
-      <SlideView :preview="false" :slide="backgroundSlideMonitor" :showframe="false"
-        :sections="backgroundSlideMonitor.sections ?? []" />
+      <SlideView :preview="false" :slide="backgroundSlideMonitor" :sections="backgroundSlideMonitor.sections ?? []"
+        :background_slide="null" :background_sections="[]" :showframe="false" />
     </div>
-    <SlideView :preview="false" :slide="displaySlide" :showframe="false"
-      :sections="displaySlide?.sections ? displaySlide?.sections : []" class="slide-preview" />
+    <SlideView class="slide-preview" :preview="false" :slide="displaySlide"
+      :sections="displaySlide?.sections ? displaySlide?.sections : []"
+      :background_slide="backgroundSlideMonitor ?? null" :background_sections="backgroundSlideMonitor?.sections ?? []"
+      :showframe="false" />
   </div>
 </template>
 
