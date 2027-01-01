@@ -115,18 +115,36 @@ function removeAllLiveSlides() {
                     </div>
                 </div>
 
+
                 <div class="monitor_container">
-                    <!-- For each slide in the scene, render a monitor item -->
                     <div v-for="(slot, index) in whatYouSeeOnMonitors" :key="index" class="monitor-item inset-control"
                         @dragover.prevent @drop="onDrop($event, index)">
 
-                        <!-- Monitor Info: Name, Index, and Clear Button -->
-                        <div v-if="backgroundSlideMonitor && settings.background_monitor_slide_on_welcome_screens"
-                            style="width: 100%; height:85%; pointer-events: none;" class="background-slide">
-                            <SlideView :preview="true" :slide="backgroundSlideMonitor"
-                                :sections="backgroundSlideMonitor.sections ?? []" :showFrame="false">
-                            </SlideView>
+                        <!-- Oberer Bereich: Vorschau & Symbol (jetzt exakt 16:9) -->
+                        <div class="monitor-screen-area">
+
+                            <!-- Optionaler Background-Slide (liegt immer ganz hinten) -->
+                            <div v-if="backgroundSlideMonitor && (slot || settings.background_monitor_slide_on_welcome_screens)"
+                                class="monitor-layer monitor-background">
+                                <SlideView :preview="true" :slide="backgroundSlideMonitor"
+                                    :sections="backgroundSlideMonitor.sections ?? []" :showFrame="false">
+                                </SlideView>
+                            </div>
+
+                            <!-- Vordergrund: Entweder aktive Slide oder Monitor-Symbol (nur wenn kein Background sichtbar ist) -->
+                            <div v-if="slot" class="monitor-layer monitor-content">
+                                <SlideView :preview="true" :slide="slot" :sections="slot.sections ? slot.sections : []"
+                                    :showFrame="false">
+                                </SlideView>
+                            </div>
+                            <div v-else-if="!(backgroundSlideMonitor && settings.background_monitor_slide_on_welcome_screens)"
+                                class="monitor-symbol">
+                                <i class="pi pi-desktop"></i>
+                            </div>
+
                         </div>
+
+                        <!-- Unterer Bereich: Monitor Info direkt darunter -->
                         <div class="monitor-info">
                             <div class="monitor-label-container">
                                 <h3 class="monitor-label">
@@ -143,26 +161,9 @@ function removeAllLiveSlides() {
                             </Button>
                         </div>
 
-                        <!-- If Slide assigned to Monitor show SlideView component, else show monitor symbol -->
-                        <div v-if="slot"
-                            style="width: 100%; height:85%; pointer-events: none;" class="background-slide">
-                            <!-- style="width: 100%; height: 85%; inset: 0; pointer-events: none; position: relative"-->
-                            <!-- Background slide layer (from global settings), if configured -->
-                            <div v-if="backgroundSlideMonitor" class="background-slide">
-                                <SlideView :preview="true" :slide="backgroundSlideMonitor"
-                                    :sections="backgroundSlideMonitor.sections ?? []" :showFrame="false">
-                                </SlideView>
-                            </div>
-                            <SlideView class="monitor-preview-content" :preview="true" :slide="slot"
-                                :sections="slot.sections ? slot.sections : []" :showFrame="false">
-                            </SlideView>
-                        </div>
-                        <div v-else class="monitor-symbol">
-                            <i class="pi pi-desktop"></i>
-                        </div>
-
                     </div>
                 </div>
+
             </SplitterPanel>
         </Splitter>
     </div>
@@ -193,6 +194,7 @@ function removeAllLiveSlides() {
     flex-direction: column;
 }
 
+/*
 .monitor_container {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -247,6 +249,7 @@ function removeAllLiveSlides() {
     align-items: center;
     justify-content: center;
 }
+*/
 
 .search-input {
     flex: 1;
@@ -255,17 +258,5 @@ function removeAllLiveSlides() {
     border-radius: var(--br-medium);
     border: 1px solid var(--surface-border, #e2e8f0);
     background-color: var(--p-primary-50, #f8fafc);
-}
-
-.monitor-preview-content {
-    position: relative;
-    z-index: 1;
-}
-
-.background-slide {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
 }
 </style>

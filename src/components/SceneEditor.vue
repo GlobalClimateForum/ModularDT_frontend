@@ -24,6 +24,7 @@ import { filterLogicSceneEditor, filterLogicSceneEditorKeywords, filterLogicScen
 import SlideView from '@/components/SlideView.vue';
 import SlideGallery from '@/components/SlideGallery.vue';
 import SaveItemLine from './SaveItemLine.vue';
+import { backgroundSlideMonitor } from '@/globals/background';
 
 // Define Input Proerties
 const props = defineProps({
@@ -238,13 +239,36 @@ const onSendSlideToMultipleMonitors = async (slide: Slide) => {
                     </div>
                 </div>
 
-                <div class="monitor_container">
 
-                    <!-- For each slide in the scene, render a monitor item -->
+                <div class="monitor_container">
                     <div v-for="(slot, index) in scene" :key="index" class="monitor-item inset-control"
                         @dragover.prevent @drop="onDrop($event, index)">
 
-                        <!-- Monitor Info: Name, Index, and Clear Button -->
+                        <!-- Oberer Bereich: Vorschau & Symbol (jetzt exakt 16:9) -->
+                        <div class="monitor-screen-area">
+
+                            <!-- Optionaler Background-Slide (liegt immer ganz hinten) -->
+                            <div v-if="backgroundSlideMonitor && (slot || settings.background_monitor_slide_on_welcome_screens)"
+                                class="monitor-layer monitor-background">
+                                <SlideView :preview="true" :slide="backgroundSlideMonitor"
+                                    :sections="backgroundSlideMonitor.sections ?? []" :showFrame="false">
+                                </SlideView>
+                            </div>
+
+                            <!-- Vordergrund: Entweder aktive Slide oder Monitor-Symbol (nur wenn kein Background sichtbar ist) -->
+                            <div v-if="slot" class="monitor-layer monitor-content">
+                                <SlideView :preview="true" :slide="slot" :sections="slot.sections ? slot.sections : []"
+                                    :showFrame="false">
+                                </SlideView>
+                            </div>
+                            <div v-else-if="!(backgroundSlideMonitor && settings.background_monitor_slide_on_welcome_screens)"
+                                class="monitor-symbol">
+                                <i class="pi pi-desktop"></i>
+                            </div>
+
+                        </div>
+
+                        <!-- Unterer Bereich: Monitor Info direkt darunter -->
                         <div class="monitor-info">
                             <div class="monitor-label-container">
                                 <h3 class="monitor-label">
@@ -253,6 +277,7 @@ const onSendSlideToMultipleMonitors = async (slide: Slide) => {
                                 </h3>
                                 <h3 class="assigned-slide-label" v-if="slot">{{ slot.name }}</h3>
                             </div>
+
                             <Button size="small" text round @click="scene[index] = null">
                                 <template #icon>
                                     <i class="material-symbols-outlined">close</i>
@@ -260,18 +285,9 @@ const onSendSlideToMultipleMonitors = async (slide: Slide) => {
                             </Button>
                         </div>
 
-                        <!-- If Slide assigned to Monitor show SlideView component, else show monitor symbol -->
-                        <div v-if="slot" class="monitor-preview">
-                            <SlideView :preview="false" :slide="slot" :sections="slot.sections ? slot.sections : []"
-                                :showFrame="false">
-                            </SlideView>
-                        </div>
-                        <div v-else class="monitor-symbol">
-                            <i class="pi pi-desktop"></i>
-                        </div>
-
                     </div>
                 </div>
+
             </SplitterPanel>
         </Splitter>
     </div>
@@ -299,84 +315,6 @@ const onSendSlideToMultipleMonitors = async (slide: Slide) => {
     gap: var(--space-small);
     align-items: center;
     margin-left: auto;
-}
-
-.monitor_container {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 1rem;
-    padding: 1rem;
-    flex: 1;
-    min-height: 0;
-    align-content: start;
-    overflow: hidden;
-}
-
-.monitor-item {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    height: 200px;
-    position: relative;
-    overflow: hidden;
-}
-
-.monitor-preview {
-    width: 100%;
-    height: 90%;
-    pointer-events: none;
-}
-
-.monitor-info {
-    background-color: var(--surface);
-    position: absolute;
-    left: var(--space-small);
-    right: var(--space-small);
-    bottom: var(--space-small);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    height: fit-content;
-    border-radius: var(--br-small);
-    width: auto;
-    box-shadow: var(--shadow-light);
-    border: 1px solid var(--p-surface-100);
-}
-
-.monitor-label-container {
-    display: flex;
-    flex-direction: row;
-    gap: 1.0rem;
-    align-items: center;
-}
-
-.monitor-label {
-    font-size: var(--fs-medium);
-    font-weight: bold;
-    color: var(--p-primary-50);
-    margin-bottom: 0;
-    padding: 0;
-    text-transform: uppercase;
-}
-
-.assigned-slide-label {
-    font-weight: normal;
-    font-size: var(--fs-medium);
-    color: var(--p-primary-50);
-    margin-bottom: 0;
-    padding: 0;
-}
-
-.monitor-symbol {
-    color: var(--p-primary-300);
-    margin: 0px;
-    padding: 0px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
 }
 
 .buttonbox {

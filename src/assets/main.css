@@ -121,22 +121,6 @@ body {
   font-weight: 500;
 }
 
-.monitor-info {
-
-  position: absolute;
-  width: 100%;
-  bottom: 0;
-  left: 0;
-  z-index: 100;
-
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  padding: 0.25rem 0.5rem;
-
-  color: var(--p-primary-900) !important;
-}
-
 
 html,
 body,
@@ -336,20 +320,124 @@ h6 {
 }
 
 .header-row {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-medium);
-    min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-medium);
+  min-width: 0;
 }
 
 .header-row h1 {
-    margin: 0;
+  margin: 0;
 }
 
 .header-row-actions {
-    display: flex;
-    /*align-items: center;*/
-    gap: var(--space-medium);
+  display: flex;
+  /*align-items: center;*/
+  gap: var(--space-medium);
+}
+.monitor_container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  overflow: hidden;
+}
+
+.monitor-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  /* Kein aspect-ratio mehr hier, die Höhe ergibt sich jetzt aus 16:9 Screen + Info-Leiste */
+}
+
+/* Vorschau-Fläche hat jetzt exakt 16:9 */
+.monitor-screen-area {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* Layer für Slides */
+.monitor-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.monitor-layer > * {
+  width: 95%;
+  max-height: 90%;
+}
+
+.monitor-background {
+  z-index: 0;
+}
+
+.monitor-content {
+  z-index: 1;
+}
+
+/* Zentriertes Monitor-Symbol */
+.monitor-symbol {
+  position: relative;
+  z-index: 1;
+  color: var(--p-primary-300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+}
+
+/* Info-Leiste direkt darunter */
+.monitor-info {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--br-small);
+  background-color: var(--surface);
+  z-index: 2;
+}
+
+.monitor-label-container {
+  display: flex;
+  flex-direction: row;
+  gap: 1.0rem;
+  align-items: center;
+}
+
+.monitor-label {
+  font-size: var(--fs-medium);
+  font-weight: bold;
+  color: var(--p-primary-50);
+  margin-bottom: 0;
+  padding: 0;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.assigned-slide-label {
+  font-weight: normal;
+  font-size: var(--fs-medium);
+  color: var(--p-primary-50);
+  margin-bottom: 0;
+  padding: 0;
 }
