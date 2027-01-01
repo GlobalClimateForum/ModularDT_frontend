@@ -706,24 +706,18 @@ function onSaveSlide() {
                     <div class="preview-header">
                         <h1 class="dashboard_label">Preview</h1>
                         <Select v-model="previewBackgroundChoice" :options="previewBackgroundOptions"
-                            optionLabel="label" optionValue="value" class="preview-background-select" 
-                            @change="currentSlide.background=previewBackgroundChoice"/>
+                            optionLabel="label" optionValue="value" class="preview-background-select"
+                            @change="currentSlide.background = previewBackgroundChoice" />
                     </div>
 
                     <!-- Slide Preview -->
-                    <div class="preview-stage" :class="{ 'with-background': !!previewBackgroundSlide }"> 
-                        <!-- Background slide layer (from global settings), if selected.
-                             Same previewBackground as the content slide so both use the
-                             identical bezel reservation and scaling and stay aligned. -->
-                        <div v-if="previewBackgroundSlide" class="background-slide">
-                            <SlideView :preview="true" :slide="previewBackgroundSlide"
-                                :sections="previewBackgroundSlide.sections ?? []" :showframe="false"
-                                :previewBackground="true" />
-                        </div>
+                    <div class="preview-stage">
                         <SlideView class="slide-preview" v-if="currentSlide" :preview="true" :slide="currentSlide"
                             :sections="slideSections.map((s, i) => ({ ...s, width_fraction: sectionWidths[i] }))"
-                            :showframe="showFrame" :showSectionID="showSectionID" :basemap="basemap"
-                            :targetSlide="targetSlide" :previewBackground="true" />
+                            :background_slide="previewBackgroundSlide ?? null"
+                            :background_sections="previewBackgroundSlide?.sections ?? []" :showframe="showFrame"
+                            :showSectionID="showSectionID" :basemap="basemap" :targetSlide="targetSlide"
+                            :previewBackground="true" />
                     </div>
                 </div>
 
@@ -908,13 +902,6 @@ function onSaveSlide() {
 .preview-stage.with-background :deep(.slide-outer) {
     background-color: transparent;
     box-shadow: none;
-}
-
-.background-slide {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
 }
 
 #slide-settings {

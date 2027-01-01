@@ -12,6 +12,7 @@ import { useItemDeletion } from '@/generics/deleteItem';
 import SlideView from '@/components/SlideView.vue';
 import Menu from 'primevue/menu';
 import Button from 'primevue/button';
+import { backgroundSlideMonitor } from '@/globals/background';
 
 const toast = useToast();
 const { onConfirmDeleteItem } = useItemDeletion();
@@ -182,7 +183,13 @@ onBeforeUnmount(() => observer?.disconnect())
                     :style="{ '--i': pos, zIndex: visibleSlots.length - pos }">
 
                     <SlideView class="slide" v-if="slot" :preview="false" :slide="slot" :sections="slot.sections ?? []"
-                        :showFrame="false" :thumbnail="true" />
+                        :background_slide="backgroundSlideMonitor ?? null"
+                        :background_sections="backgroundSlideMonitor?.sections ?? []" :showFrame="false"
+                        :thumbnail="true" />
+
+                    <SlideView class="slide" v-else :preview="false" :slide="backgroundSlideMonitor ?? null"
+                        :sections="backgroundSlideMonitor?.sections ?? []" :showFrame="false" :background_slide="null"
+                        :background_sections="[]"/>
 
                     <div class="monitor-info">
                         {{ index + 1 }}

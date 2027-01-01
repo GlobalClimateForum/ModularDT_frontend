@@ -120,31 +120,30 @@ function removeAllLiveSlides() {
                     <div v-for="(slot, index) in whatYouSeeOnMonitors" :key="index" class="monitor-item inset-control"
                         @dragover.prevent @drop="onDrop($event, index)">
 
-                        <!-- Oberer Bereich: Vorschau & Symbol (jetzt exakt 16:9) -->
                         <div class="monitor-screen-area">
 
-                            <!-- Optionaler Background-Slide (liegt immer ganz hinten) -->
-                            <div v-if="backgroundSlideMonitor && (slot || settings.background_monitor_slide_on_welcome_screens)"
-                                class="monitor-layer monitor-background">
-                                <SlideView :preview="true" :slide="backgroundSlideMonitor"
-                                    :sections="backgroundSlideMonitor.sections ?? []" :showFrame="false">
-                                </SlideView>
-                            </div>
-
-                            <!-- Vordergrund: Entweder aktive Slide oder Monitor-Symbol (nur wenn kein Background sichtbar ist) -->
-                            <div v-if="slot" class="monitor-layer monitor-content">
+                            <div v-if="slot" class="monitor-layer">
+                                <!-- slide with background -->
                                 <SlideView :preview="true" :slide="slot" :sections="slot.sections ? slot.sections : []"
-                                    :showFrame="false">
+                                    :background_slide="backgroundSlideMonitor ?? null"
+                                    :background_sections="backgroundSlideMonitor?.sections ?? []" :showFrame="false">
                                 </SlideView>
                             </div>
-                            <div v-else-if="!(backgroundSlideMonitor && settings.background_monitor_slide_on_welcome_screens)"
-                                class="monitor-symbol">
+                            <div v-else-if="(backgroundSlideMonitor && settings.background_monitor_slide_on_welcome_screens)"
+                                class="monitor-layer">
+                                <!-- only background -->
+                                <SlideView :preview="true" :slide="backgroundSlideMonitor ?? null"
+                                    :sections="backgroundSlideMonitor?.sections ?? []" :background_slide="null"
+                                    :background_sections="[]" :showFrame="false">
+                                </SlideView>
+                            </div>
+                            <div v-else class="monitor-symbol">
+                                <!-- empty, just monitor symbol -->
                                 <i class="pi pi-desktop"></i>
                             </div>
-
                         </div>
 
-                        <!-- Unterer Bereich: Monitor Info direkt darunter -->
+                        <!-- lower area: monitor info, directly under the monitor area -->
                         <div class="monitor-info">
                             <div class="monitor-label-container">
                                 <h3 class="monitor-label">

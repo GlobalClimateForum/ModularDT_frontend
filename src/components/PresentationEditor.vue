@@ -103,24 +103,6 @@ function onRowClick(event: any) {
     }
 }
 
-// function onTagRemoved(removedTag: string) {
-//     if (selectedSceneInSceneShowEditor.value) {
-//         selectedSceneInSceneShowEditor.value.tags = selectedSceneInSceneShowEditor.value.tags.filter(tag => tag !== removedTag);
-//     }
-//     existingTags.value = collectAllExistingTags()
-// }
-
-// function onTagAdded(addedTag: string) {
-//     if (selectedSceneInSceneShowEditor.value) {
-//         selectedSceneInSceneShowEditor.value.tags = [...selectedSceneInSceneShowEditor.value.tags, addedTag];
-//     }
-
-//     let index = existingTags.value.findIndex(tag => tag.toLowerCase() === addedTag.toLowerCase());
-//     if (index === -1) {
-//         existingTags.value.push(addedTag);
-//     }
-// }
-
 async function onConfirmedDeletePresentation(presentation: Presentation) {
     const deleted = await onConfirmDeleteItem("presentation", deletePresentation, presentation)
 

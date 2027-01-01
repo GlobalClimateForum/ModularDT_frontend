@@ -176,7 +176,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey));
   </Splitter>
   <Teleport to="body">
     <div v-if="previewItem" class="preview-layer" :style="{ left: posLeft + 'px', top: posTop + 'px' }">
-      <SceneView v-if="previewItem" :preview="true" :key="previewItem.id" :scene="previewItem" :showframe="false" />
+      <SceneView v-if="previewItem" :preview="true" :key="previewItem.id" :scene="previewItem" :showframe="false"
+        mode="grid" :available-modes="['row', 'flow', 'grid']" :draggable="false" />
     </div>
   </Teleport>
 </template>

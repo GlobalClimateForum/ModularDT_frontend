@@ -187,7 +187,6 @@ const rowClass = (data) => {
 </script>
 
 
-
 <template>
     <Splitter class="dashboard" :gutterSize="2" stateKey="slide-manager-splitter" stateStorage="local">
 
@@ -252,20 +251,13 @@ const rowClass = (data) => {
 
         <SplitterPanel class="sub-panel">
             <div class="preview-stage" :class="{ 'with-background': !!previewBackgroundSlide }">
-                <!-- Background slide layer (from global settings), if selected.
-                             Same previewBackground as the content slide so both use the
-                             identical bezel reservation and scaling and stay aligned. -->
-                <div v-if="previewBackgroundSlide" class="background-slide">
-                    <SlideView :preview="true" :slide="previewBackgroundSlide"
-                        :sections="previewBackgroundSlide.sections ?? []" :showframe="false"
-                        :previewBackground="true" />
-                </div>
                 <SlideView class="slide-preview" v-if="selectedSlideInSlideManager" :preview="true"
                     :slide="selectedSlideInSlideManager"
                     :sections="selectedSlideInSlideManager.sections ? selectedSlideInSlideManager.sections : []"
+                    :background_slide="previewBackgroundSlide"
+                    :background_sections="previewBackgroundSlide?.sections ?? []" 
                     :showframe="false" :previewBackground="true" />
             </div>
-
 
             <TagView v-if="selectedSlideInSlideManager"
                 :item="selectedSlideInSlideManager ? selectedSlideInSlideManager : null" :onAddTagApi="addTagToSlide"

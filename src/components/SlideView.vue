@@ -11,6 +11,8 @@ const props = withDefaults(defineProps<{
     slide: Slide | null,
     targetSlide?: Slide | null,
     sections: SlideSection[],
+    background_slide: Slide | null,
+    background_sections: SlideSection[],
     preview: boolean,
     previewBackground?: boolean,
     showframe?: boolean,
@@ -20,10 +22,12 @@ const props = withDefaults(defineProps<{
     thumbnail?: boolean,
 }>(), {
     sections: () => [],
+    background_sections: () => [],
 })
 
 const sectionContents = computed(() => props.sections);
 const sectionWidths = computed(() => props.sections.map(section => section.width_fraction));
+const backgroundSectionWidths = computed(() => props.background_sections.map(section => section.width_fraction));
 const previewBackground = computed(() => props.previewBackground ?? false);
 const showImage = computed(() => props.thumbnail && !!props.slide?.thumbnail_url);
 
@@ -104,7 +108,26 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
             height: ((props.slide?.height ?? 0) + bezel * 2) * autoScale + 'px',
         }">
 
-            <!-- preview container -->
+            <!-- Background slide -->
+            <div v-if="props.background_slide" class="section-container background-layer" :style="{
+                position: 'absolute',
+                top: bezel * autoScale + 'px',
+                left: bezel * autoScale + 'px',
+                width: props.slide?.width + 'px',
+                height: props.slide?.height + 'px',
+                transform: `scale(${autoScale})`,
+                transformOrigin: 'top left',
+                zIndex: 0,
+                pointerEvents: 'none',
+            }">
+                <component v-for="(section, index) in props.background_sections"
+                    :key="`background-${section.view_type}-${index}`" :is="componentsMap[section.view_type]"
+                    :slide="props.background_slide" :section="section" :sectionWidth="backgroundSectionWidths[index]"
+                    :basemap="props.basemap" :targetSlide="props.targetSlide" :preview="props.preview"
+                    class="section-component" />
+            </div>
+
+            <!-- Foreground slide -->
             <div :class="{ 'monitor-preview': previewBackground, 'section-container': true }" :style="{
                 position: 'absolute',
                 top: bezel * autoScale + 'px',
@@ -112,7 +135,8 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
                 width: props.slide?.width + 'px',
                 height: props.slide?.height + 'px',
                 transform: `scale(${autoScale})`,
-                transformOrigin: 'top left'
+                transformOrigin: 'top left',
+                zIndex: 1,
             }">
 
                 <img v-if="showImage" :src="props.slide!.thumbnail_url!" class="thumbnail-image" alt=""
